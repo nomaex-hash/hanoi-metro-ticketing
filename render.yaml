@@ -1,0 +1,26 @@
+# Render Blueprint: tạo dịch vụ web chạy backend + giao diện. Dùng: Render Dashboard -> New -> Blueprint -> chọn repo này.
+services:
+  - type: web
+    name: hanoi-metro-ticketing
+    runtime: node
+    plan: starter            # ổ đĩa bền vững (disk) chỉ có từ gói trả phí; gói free mất dữ liệu mỗi lần khởi động lại
+    buildCommand: echo "Không cần build"
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DB_FILE
+        value: /var/data/metro.db
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DEV_OUTBOX
+        value: "1"          # OTP vẫn là mô phỏng nên cần hộp thư dev; đặt 0 khi có dịch vụ gửi thật
+      - key: SEED_DEMO
+        value: "1"
+      - key: ADMIN_PASSWORD  # Render tự sinh; xem trong Dashboard -> Environment (chỉ có tác dụng ở lần chạy đầu)
+        generateValue: true
+    disk:
+      name: metro-data
+      mountPath: /var/data
+      sizeGB: 1

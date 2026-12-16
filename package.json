@@ -1,0 +1,11 @@
+{
+  "name": "hanoi-metro-ticketing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Đặt vé tàu điện Hà Nội: giao diện tĩnh + backend Node (SQLite), không phụ thuộc thư viện ngoài",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/core.test.js test/features.test.js test/flow.test.js test/server.test.js"
+  },
+  "engines": { "node": ">=22.13" }
+}

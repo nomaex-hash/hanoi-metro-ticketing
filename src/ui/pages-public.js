@@ -40,7 +40,7 @@
   App.pages.lines = {
     title: "Tuyến & nhà ga",
     render({ query, app }) {
-      const id = C.LINES[query.line] ? query.line : "2A", L = C.LINES[id], open = !app.svc.s.config.closedLines[id];
+      const id = C.LINES[query.line] ? query.line : "2A", L = C.LINES[id], open = !app.svc.publicConfig().closedLines[id];
       return '<div class="pagehead"><div class="wrap"><h1>Tuyến & nhà ga</h1><p>Sơ đồ tuyến, danh sách ga, mã ga và địa chỉ. Chọn một ga để xem chi tiết.</p></div></div><div class="wrap page">' +
         '<div class="tabs" role="tablist" aria-label="Chọn tuyến">' + MetroData.lineList().map((l) => '<button role="tab" aria-selected="' + (l.id === id) + '" data-line="' + l.id + '"><span class="dot" style="background:' + LM[l.id].color + '"></span>' + esc(l.name) + "</button>").join("") + "</div>" +
         '<div class="card"><div class="row between"><div><h2 style="margin:0">' + esc(l_name(L)) + '</h2><p class="mut" style="margin:4px 0 0">' + L.stations.length + " ga · " + L.km + " km · 05:30 – 22:00 · giãn cách " + LM[id].headway + "</p></div>" + UI.badge(open ? "open" : "closed") + "</div>" +

@@ -4,21 +4,21 @@
   const KEY = "metro-demo-v1", SKEY = "metro-session-v1";
   let mem = null;
   function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return mem; }
-  const svc = new MetroCore.MetroService(load());
-  MetroCore.seedAccounts(svc);
-  MetroCore.seedSampleData(svc);
-  MetroCore.seedSampleExtra(svc); MetroCore.seedSampleTime(svc);
-  /* Chế độ phát triển: chỉ bật khi chạy từ file://, localhost hoặc thêm ?dev=1. Khi bật, mã OTP được đưa vào "hộp thư dev" tách biệt (không bao giờ hiển thị trên trang công khai). */
+  /* Có backend (server/index.js) thì mọi nghiệp vụ và dữ liệu nằm trên máy chủ; không thì chạy cục bộ trong trình duyệt như bản demo gốc */
+  const remote = window.MetroRemote ? MetroRemote.detect() : null;
+  const svc = remote || new MetroCore.MetroService(load());
+  if (!remote) { MetroCore.seedAccounts(svc); MetroCore.seedSampleData(svc); MetroCore.seedSampleExtra(svc); MetroCore.seedSampleTime(svc); }
+  /* Chế độ phát triển: với backend do máy chủ quyết định (DEV_OUTBOX); ở chế độ cục bộ chỉ bật khi chạy từ file://, localhost hoặc thêm ?dev=1. Khi bật, mã OTP được đưa vào "hộp thư dev" tách biệt (không bao giờ hiển thị trên trang công khai). */
   const OKEY = "metro-dev-outbox", PKEY = "metro-session-persist";
-  const devMode = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]dev=1/.test(location.href);
+  const devMode = remote ? remote.devOutbox : (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]dev=1/.test(location.href));
   svc.mailer = (m) => { if (!devMode) return; try { const a = JSON.parse(localStorage.getItem(OKEY) || "[]"); a.unshift(m); localStorage.setItem(OKEY, JSON.stringify(a.slice(0, 30))); } catch (e) {} };
   let storageOk = true;
-  function save() { mem = svc.s; try { localStorage.setItem(KEY, JSON.stringify(svc.s)); } catch (e) { if (storageOk) { storageOk = false; UI.toast("Không lưu được dữ liệu vào trình duyệt; dữ liệu chỉ giữ trong phiên này.", "err"); } } }
+  function save() { if (remote) return; mem = svc.s; try { localStorage.setItem(KEY, JSON.stringify(svc.s)); } catch (e) { if (storageOk) { storageOk = false; UI.toast("Không lưu được dữ liệu vào trình duyệt; dữ liệu chỉ giữ trong phiên này.", "err"); } } }
   save();
-  try { const id = Number(sessionStorage.getItem(SKEY) || localStorage.getItem(PKEY)); if (id && svc.s.users.some((u) => u.id === id && !u.disabled)) { svc.session = id; svc.remember = !!localStorage.getItem(PKEY); } } catch (e) {}
-  function setSession() { try { if (svc.session) { sessionStorage.setItem(SKEY, svc.session); svc.remember ? localStorage.setItem(PKEY, svc.session) : localStorage.removeItem(PKEY); } else { sessionStorage.removeItem(SKEY); localStorage.removeItem(PKEY); } } catch (e) {} }
+  if (!remote) try { const id = Number(sessionStorage.getItem(SKEY) || localStorage.getItem(PKEY)); if (id && svc.s.users.some((u) => u.id === id && !u.disabled)) { svc.session = id; svc.remember = !!localStorage.getItem(PKEY); } } catch (e) {}
+  function setSession() { if (remote) return; try { if (svc.session) { sessionStorage.setItem(SKEY, svc.session); svc.remember ? localStorage.setItem(PKEY, svc.session) : localStorage.removeItem(PKEY); } else { sessionStorage.removeItem(SKEY); localStorage.removeItem(PKEY); } } catch (e) {} }
 
-  const App = { svc, save, pages: {}, draft: null, setSession, devMode, outboxKey: OKEY, leave: [] };
+  const App = { svc, remote: !!remote, save, pages: {}, draft: null, setSession, devMode, outboxKey: OKEY, leave: [] };
   /* Đăng ký hàm dọn dẹp (xóa bộ đếm giờ...) chạy khi rời trang */
   App.onLeave = (fn) => { App.leave.push(fn); };
   const NAV = [["", "Trang chủ"], ["booking", "Mua vé"], ["lines", "Tuyến & ga"], ["pricing", "Bảng giá"], ["support", "Hỗ trợ"]];

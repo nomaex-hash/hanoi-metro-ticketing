@@ -209,6 +209,8 @@ class MetroService {
   /* ---------- Đăng ký & xác minh ---------- */
   usernameAvailable(username) { const n = String(username || "").trim().toLowerCase(); return validateUsername(n) && !this.s.users.some((u) => u.username === n); }
   policy() { return { ...this.s.config.passwordPolicy }; }
+  /* Cấu hình công khai cho giao diện (không gồm khóa bí mật): trạng thái ga/tuyến, biểu giá, chính sách mật khẩu, cấu hình thanh toán */
+  publicConfig() { const c = this.s.config; return { closedLines: { ...c.closedLines }, closedStations: { ...c.closedStations }, fares: currentFares(), policy: this.policy(), pay: this.payConfig() }; }
   /* Tạo tài khoản đã xác minh (dùng cho quản trị viên tạo tài khoản, dữ liệu khởi tạo và kiểm thử) */
   register({ name, username, email, phone, password }, role = "passenger", opts = {}) {
     const f = this.validateSignUp({ name, username, email, phone, password, confirm: password, acceptTerms: true }, { optionalUsername: true, optionalPhone: true, skipPolicy: opts.skipPolicy });

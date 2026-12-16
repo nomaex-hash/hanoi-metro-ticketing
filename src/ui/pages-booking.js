@@ -146,7 +146,7 @@
     title: (c) => "Vé " + (c.parts[1] || ""),
     render({ parts, svc }) {
       let t; try { t = svc.myTicket(parts[1]); } catch (e) { return '<div class="wrap page">' + UI.empty("Không xem được vé", e.message, '<a class="btn" href="#/account/tickets">Về Vé của tôi</a>') + "</div>"; }
-      const o = svc.s.orders.find((x) => x.id === t.orderId), valid = t.status === "ACTIVE", pend = t.status === "PENDING";
+      let o = null; try { o = svc.myOrder(t.orderId); } catch (e) {} const valid = t.status === "ACTIVE", pend = t.status === "PENDING";
       const note = { PENDING: "Vé đang chờ thanh toán. Vé chỉ có hiệu lực sau khi thanh toán thành công.", ACTIVE: "Vé còn hiệu lực. Quét mã QR tại cổng soát vé trong ngày đi (05:30 – 22:00).", USED: "Vé lượt này đã được sử dụng.", CANCELLED: "Vé đã hủy" + (t.price ? "." : "."), EXPIRED: "Vé đã quá ngày đi và không còn hiệu lực." }[t.status];
       return '<div class="pagehead no-print"><div class="wrap"><a href="#/account/tickets" class="mut">‹ Vé của tôi</a><h1>Chi tiết vé</h1></div></div><div class="wrap page"><div class="print-only">Hanoi Metro – Vé điện tử</div><div class="layout"><div>' + TicketCard.html(t, { actions: false }) +
         '<div class="card"><h3>Hiệu lực</h3>' + UI.alertBox(valid ? "ok" : "warn", note) + (pend ? '<a class="btn acc" href="#/pay/' + t.orderId + '">Tiếp tục thanh toán</a>' : "") + '<dl class="kv"><dt>Ngày đi</dt><dd>' + UI.fmtDate(t.travelDate) + "</dd><dt>Phạm vi</dt><dd>" + (t.type === "DAY" ? "Không giới hạn lượt trên " : "Một lượt trên ") + esc(LM[t.lineId].short) + "</dd><dt>Giờ vận hành</dt><dd>05:30 – 22:00</dd></dl></div></div>" +
