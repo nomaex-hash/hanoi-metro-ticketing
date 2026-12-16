@@ -21,12 +21,14 @@
     train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4m4 4-2-4M9 14h.01M15 14h.01"/>',
     wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M16 13h2"/>',
     qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3m3 0v3h-6"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.7C3.9 8.4 2 12 2 12s3.6 6 10 6c1.5 0 2.9-.3 4.1-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
   };
   const icon = (n, s = 22) => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + "</svg>";
 
   const LABELS = {
-    ACTIVE: "Đang hiệu lực", USED: "Đã sử dụng", CANCELLED: "Đã hủy", EXPIRED: "Hết hạn",
+    PENDING: "Chờ thanh toán", ACTIVE: "Đang hiệu lực", USED: "Đã sử dụng", CANCELLED: "Đã hủy", EXPIRED: "Hết hạn",
     PAID: "Đã thanh toán", FREE: "Miễn phí", REFUNDED: "Đã hoàn tiền", PARTIALLY_REFUNDED: "Hoàn một phần", FAILED: "Thất bại", SUCCESS: "Thành công",
     CONFIRMED: "Đã xác nhận", open: "Hoạt động", closed: "Tạm đóng"
   };
@@ -49,7 +51,7 @@
     return new Promise((resolve) => {
       const prev = document.activeElement, id = "m" + Math.random().toString(36).slice(2, 7);
       const scrim = document.createElement("div"); scrim.className = "scrim";
-      scrim.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + "</h2><div>" + body + '</div><div class="row"><button class="btn ghost" data-r="0">' + esc(cancel) + '</button><button class="btn ' + (danger ? "danger" : "") + '" data-r="1">' + esc(ok) + "</button></div></div>";
+      scrim.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + "</h2><div>" + body + '</div><div class="row">' + (cancel ? '<button class="btn ghost" data-r="0">' + esc(cancel) + '</button>' : "") + '<button class="btn ' + (danger ? "danger" : "") + '" data-r="1">' + esc(ok) + "</button></div></div>";
       const done = (v) => { document.removeEventListener("keydown", key, true); scrim.remove(); if (prev && prev.focus) prev.focus(); resolve(v); };
       const key = (e) => {
         if (e.key === "Escape") { e.preventDefault(); done(false); }
@@ -63,17 +65,21 @@
   }
 
   /* Bảng dữ liệu: tìm kiếm, lọc, sắp xếp, phân trang. cols: [{key,label,value?,render?,sort?,cls?}] */
-  function dataTable(el, { cols, rows, search = [], filters = [], pageSize = 10, empty: emptyText = "Không có dữ liệu", csv, actions }) {
+  function dataTable(el, { cols, rows, search = [], filters = [], pageSize = 10, empty: emptyText = "Không có dữ liệu", csv, actions, sorts = [] }) {
     const st = { q: "", sort: null, dir: 1, page: 1, f: {} };
+    filters = filters.map((f) => f.options === "auto" ? { ...f, options: [...new Set(rows.map(f.get).filter(Boolean))].sort().map((x) => [x, x]) } : f);
+    const sidx = (x) => cols.findIndex((c) => c.key === x[1]);
+    if (sorts.length) { st.sort = sidx(sorts[0]); st.dir = sorts[0][2]; }
     const val = (r, c) => (c.value ? c.value(r) : r[c.key]);
     el.innerHTML = '<div class="tbl-tools">' + (search.length ? '<input class="input" style="max-width:280px" type="search" placeholder="Tìm kiếm…" aria-label="Tìm kiếm" data-q>' : "") +
       filters.map((f, i) => '<select class="input" style="max-width:200px" aria-label="' + esc(f.label) + '" data-f="' + i + '"><option value="">' + esc(f.label) + ": tất cả</option>" + f.options.map(([v, l]) => '<option value="' + esc(v) + '">' + esc(l) + "</option>").join("") + "</select>").join("") +
+      (sorts.length ? '<select class="input" style="max-width:220px" aria-label="Sắp xếp" data-sortsel>' + sorts.map((x, i) => '<option value="' + i + '">Sắp xếp: ' + esc(x[0]) + "</option>").join("") + "</select>" : "") +
       (csv ? '<button class="btn ghost sm" data-csv style="margin-left:auto">Xuất CSV</button>' : "") + '</div><div data-body></div>';
     const body = el.querySelector("[data-body]");
     function view() {
       let list = rows.filter((r) => {
         if (st.q) { const q = st.q.toLowerCase(); if (!search.some((k) => String(typeof k === "function" ? k(r) : r[k]).toLowerCase().includes(q))) return false; }
-        return filters.every((f, i) => !st.f[i] || String(f.get(r)) === st.f[i]);
+        return filters.every((f, i) => !st.f[i] || (f.test ? f.test(r, st.f[i]) : String(f.get(r)) === st.f[i]));
       });
       if (st.sort != null) { const c = cols[st.sort]; list = list.slice().sort((a, b) => { const x = val(a, c), y = val(b, c); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; }); }
       return list;
@@ -85,7 +91,7 @@
         slice.map((r, ri) => "<tr>" + cols.map((c) => '<td data-l="' + esc(c.label) + '" class="' + (c.cls || "") + '">' + (c.render ? c.render(r) : esc(val(r, c))) + "</td>").join("") + "</tr>").join("") + '</tbody></table></div><div class="pager"><span>' + list.length + " kết quả · trang " + st.page + "/" + pages + '</span><span class="row"><button class="btn ghost sm" data-p="-1"' + (st.page <= 1 ? " disabled" : "") + '>‹ Trước</button><button class="btn ghost sm" data-p="1"' + (st.page >= pages ? " disabled" : "") + ">Sau ›</button></span></div>" : empty("Không có kết quả", emptyText);
     }
     el.addEventListener("input", (e) => { if (e.target.matches("[data-q]")) { st.q = e.target.value.trim(); st.page = 1; draw(); } });
-    el.addEventListener("change", (e) => { if (e.target.matches("[data-f]")) { st.f[e.target.dataset.f] = e.target.value; st.page = 1; draw(); } });
+    el.addEventListener("change", (e) => { if (e.target.matches("[data-sortsel]")) { const x = sorts[+e.target.value]; st.sort = sidx(x); st.dir = x[2]; st.page = 1; draw(); return; } if (e.target.matches("[data-f]")) { st.f[e.target.dataset.f] = e.target.value; st.page = 1; draw(); } });
     el.addEventListener("click", (e) => {
       const s = e.target.closest("[data-s]"); if (s) { const i = +s.dataset.s; st.dir = st.sort === i ? -st.dir : 1; st.sort = i; draw(); const nb = el.querySelector('[data-s="' + i + '"]'); if (nb) nb.focus(); return; }
       const p = e.target.closest("[data-p]"); if (p) { st.page += +p.dataset.p; draw(); return; }
@@ -104,9 +110,21 @@
   function withLoading(btn, ms, fn) { btn.classList.add("loading"); btn.setAttribute("aria-busy", "true"); setTimeout(() => { btn.classList.remove("loading"); btn.removeAttribute("aria-busy"); fn(); }, ms); }
   function setErr(input, msg) {
     input.setAttribute("aria-invalid", msg ? "true" : "false");
-    let n = input.parentElement.querySelector(".err-t");
-    if (!n) { n = document.createElement("div"); n.className = "err-t"; n.id = (input.id || "f" + Math.random().toString(36).slice(2, 6)) + "-e"; input.parentElement.appendChild(n); input.setAttribute("aria-describedby", n.id); }
+    const host = input.closest(".field") || input.parentElement; let n = host.querySelector(".err-t");
+    if (!n) { n = document.createElement("div"); n.className = "err-t"; n.id = (input.id || "f" + Math.random().toString(36).slice(2, 6)) + "-e"; host.appendChild(n); input.setAttribute("aria-describedby", n.id); }
     n.textContent = msg || "";
   }
-  window.UI = { esc, fmt, fmtDate, fmtDateTime, isoDate, parseIso, icon, badge, alertBox, empty, skeleton, toast, confirmDialog, dataTable, withLoading, setErr, LABELS };
+  /* Thêm nút hiện/ẩn mật khẩu cho mọi ô mật khẩu trong vùng root */
+  function enhancePasswords(root) {
+    root.querySelectorAll('input[type="password"]').forEach((inp) => {
+      if (inp.parentElement.classList.contains("pw")) return;
+      const w = document.createElement("div"); w.className = "pw"; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement("button"); b.type = "button"; b.className = "pw-toggle"; b.setAttribute("aria-label", "Hiện mật khẩu"); b.setAttribute("aria-pressed", "false"); b.innerHTML = icon("eye", 20);
+      b.onclick = () => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; b.setAttribute("aria-pressed", show); b.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu"); b.innerHTML = icon(show ? "eyeoff" : "eye", 20); inp.focus(); };
+      w.appendChild(b);
+    });
+  }
+  const timeFilter = (k) => ({ label: "Thời gian", options: [["today", "Hôm nay"], ["7", "7 ngày qua"], ["30", "30 ngày qua"], ["90", "90 ngày qua"], ["old", "Cũ hơn 90 ngày"]], get: () => "", test: (r, v) => { const t = new Date(r[k]).getTime(); return v === "old" ? t < Date.now() - 90 * 864e5 : t >= (v === "today" ? new Date().setHours(0, 0, 0, 0) : Date.now() - Number(v) * 864e5); } });
+  const personFilter = (label, k) => ({ label, options: "auto", get: (r) => r[k] });
+  window.UI = { timeFilter, personFilter, enhancePasswords, esc, fmt, fmtDate, fmtDateTime, isoDate, parseIso, icon, badge, alertBox, empty, skeleton, toast, confirmDialog, dataTable, withLoading, setErr, LABELS };
 })();

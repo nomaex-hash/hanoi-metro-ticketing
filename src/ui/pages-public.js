@@ -23,10 +23,10 @@
         C.FARE_BANDS.map((b) => '<div class="card flat"><div class="mut">Vé lượt · ' + fareBandText(b) + '</div><div class="price big num">' + fmt(b.price) + "</div></div>").join("") +
         '<div class="card flat"><div class="mut">Vé ngày · không giới hạn lượt</div><div class="price big num">' + fmt(C.DAY_PASS) + '</div></div></div><p class="mut" style="margin-top:12px">Trẻ em dưới ' + C.FREE_AGE + ' tuổi được miễn phí vé lượt. <a href="#/pricing">Xem quy tắc tính giá</a></p></div></section>' +
         '<section class="sec" style="background:#fff"><div class="wrap"><div class="sec-h"><div class="kicker">Vì sao chọn đặt vé trực tuyến</div><h2>Tiện lợi, rõ ràng</h2></div><div class="grid g4">' +
-        [["ticket", "Mã vé điện tử", "Nhận mã vé HNM-XXXXXX ngay sau khi đặt, xem lại bất cứ lúc nào trong tài khoản."], ["clock", "Giá minh bạch", "Giá tính tự động theo số trạm; xem tổng tiền trước khi thanh toán."], ["shield", "Hủy vé linh hoạt", "Hủy vé còn hiệu lực ngay trên tài khoản; tiền hoàn trong bản demo là mô phỏng."], ["wallet", "Theo dõi giao dịch", "Lịch sử đơn hàng và giao dịch rõ ràng, tách biệt trạng thái đặt vé và thanh toán."]]
+        [["ticket", "Mã vé điện tử", "Nhận mã vé HNM-XXXXXX ngay sau khi đặt, xem lại bất cứ lúc nào trong tài khoản."], ["clock", "Giá minh bạch", "Giá tính tự động theo số trạm; xem tổng tiền trước khi thanh toán."], ["shield", "Hủy vé linh hoạt", "Hủy vé còn hiệu lực ngay trên tài khoản."], ["wallet", "Theo dõi giao dịch", "Lịch sử đơn hàng và giao dịch rõ ràng, tách biệt trạng thái đặt vé và thanh toán."]]
           .map(([i, t, d]) => '<div><div class="ico">' + icon(i) + "</div><h3>" + t + "</h3><p class=\"mut\">" + d + "</p></div>").join("") + "</div></div></section>" +
         '<section class="sec"><div class="wrap"><div class="sec-h"><div class="kicker">Hướng dẫn</div><h2>Đặt vé trong 4 bước</h2></div><ol class="steps">' +
-        [["Tìm vé", "Chọn tuyến, ga đi, ga đến và ngày đi."], ["Chọn loại vé", "So sánh vé lượt và vé ngày, xem giá và thời gian ước tính."], ["Điền thông tin & thanh toán", "Nhập họ tên, tuổi từng hành khách; thanh toán (mô phỏng)."], ["Nhận vé", "Xem, in vé hoặc hủy trong mục Vé của tôi."]].map(([t, d]) => "<li><h3>" + t + '</h3><p class="mut">' + d + "</p></li>").join("") + "</ol></div></section>" +
+        [["Tìm vé", "Chọn tuyến, ga đi, ga đến và ngày đi."], ["Chọn loại vé", "So sánh vé lượt và vé ngày, xem giá và thời gian ước tính."], ["Điền thông tin & thanh toán", "Nhập họ tên, tuổi từng hành khách; thanh toán."], ["Nhận vé", "Xem, in vé hoặc hủy trong mục Vé của tôi."]].map(([t, d]) => "<li><h3>" + t + '</h3><p class="mut">' + d + "</p></li>").join("") + "</ol></div></section>" +
         '<section class="sec" style="background:#fff"><div class="wrap" style="max-width:820px"><div class="sec-h"><div class="kicker">Câu hỏi thường gặp</div><h2>Bạn cần biết</h2></div>' + faqHtml(4) + '<a href="#/support">Xem tất cả câu hỏi →</a></div></section>' +
         '<section class="sec"><div class="wrap"><div class="cta"><div><h3>Cần hỗ trợ?</h3><p>Hotline ' + MetroData.HOTLINE + " · 05:30 – 22:00 hằng ngày</p></div><a class=\"btn acc\" href=\"#/support\">Trung tâm hỗ trợ</a></div></div></section>";
     },
@@ -78,7 +78,7 @@
         '<div class="card"><h2>Biểu giá vé lượt</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Số trạm</th><th>Ví dụ (Tuyến 2A)</th><th class="right">Giá</th></tr></thead><tbody>' +
         C.FARE_BANDS.map((b) => "<tr><td>" + fareBandText(b) + "</td><td>" + EXAMPLE(b) + '</td><td class="right price num">' + fmt(b.price) + "</td></tr>").join("") +
         '<tr><td>Vé ngày</td><td>Không giới hạn lượt, một tuyến</td><td class="right price num">' + fmt(C.DAY_PASS) + "</td></tr><tr><td>Trẻ em dưới " + C.FREE_AGE + ' tuổi</td><td>Vé lượt và vé ngày</td><td class="right price num">' + fmt(0) + "</td></tr></tbody></table></div>" +
-        '<p class="mut" style="margin-top:10px">“Số trạm” là số khoảng giữa hai ga (Cát Linh → La Thành = 1 trạm). Biểu giá lấy theo trang tham chiếu Hanoi Motre và cấu hình trong hệ thống; đây không phải công bố chính thức.</p></div>' +
+        '<p class="mut" style="margin-top:10px">“Số trạm” là số khoảng giữa hai ga (Cát Linh → La Thành = 1 trạm). </p></div>' +
         '<div class="card"><h2>So sánh vé lượt và vé ngày</h2><div id="cmp"></div></div>' +
         '<div class="card"><h2>Điều kiện áp dụng</h2><ul style="margin:0;padding-left:20px;color:var(--ink-2)"><li>Mua vé trước tối đa ' + C.MAX_ADVANCE_DAYS + " ngày; mỗi đơn tối đa " + C.MAX_QTY + " vé.</li><li>Vé chỉ có giá trị trong ngày đi đã chọn và trên tuyến đã mua.</li><li>Vé còn hiệu lực có thể hủy; vé đã dùng, hết hạn hoặc đã hủy thì không.</li><li>Giá được máy chủ dịch vụ tính lại khi đặt vé, không dựa vào số tiền hiển thị trên trình duyệt.</li></ul></div></div>" +
         '<aside class="aside"><div class="card"><h3>Tính giá nhanh</h3>' + calcHtml(app, v) + '<div id="calc-out" aria-live="polite" style="margin-top:12px"></div></div></aside></div></div>';
@@ -102,11 +102,52 @@
     return '<div class="field"><label for="c-line">Tuyến</label><select class="input" id="c-line">' + MetroData.lineList().map((l) => '<option value="' + l.id + '">' + esc(l.name.replace("Tuyến ", "")) + "</option>").join("") + '</select></div><div class="field"><label for="c-from">Ga đi</label><select class="input" id="c-from">' + o(s, s[0]) + '</select></div><div class="field"><label for="c-to">Ga đến</label><select class="input" id="c-to">' + o(s, s[s.length - 1]) + "</select></div>";
   }
 
+  /* ---------- Điều khoản & Chính sách bảo mật ---------- */
+  const doc = (title, sub, body) => '<div class="pagehead"><div class="wrap"><h1>' + title + "</h1><p>" + sub + '</p></div></div><div class="wrap page"><article class="card legal">' + body + '<p class="mut" style="margin-top:24px">Cập nhật lần cuối: 12/2026. Cần hỗ trợ, gọi <b>' + MetroData.HOTLINE + "</b> (05:30 – 22:00 hằng ngày).</p></article></div>";
+  const sec = (h, items) => "<h2>" + h + "</h2>" + (Array.isArray(items) ? "<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>" : "<p>" + items + "</p>");
+  App.pages.terms = {
+    title: "Điều khoản sử dụng",
+    render() {
+      const R = C.REFUND_REJECT_REASONS, low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
+      return doc("Điều khoản sử dụng", "Áp dụng khi bạn đăng ký tài khoản và mua vé trên Hanoi Metro.",
+        sec("1. Tài khoản", ["Bạn cung cấp thông tin đúng sự thật và chịu trách nhiệm về hoạt động trong tài khoản của mình.", "Giữ bí mật mật khẩu và mã OTP; không chia sẻ cho bất kỳ ai, kể cả người tự xưng là nhân viên.", "Tài khoản có thể bị tạm khóa khi đăng nhập sai nhiều lần hoặc khi có dấu hiệu sử dụng bất thường."]) +
+        sec("2. Đặt vé và thanh toán", ["Vé chỉ có hiệu lực (có mã QR) sau khi giao dịch thanh toán được xác nhận thành công.", "Đơn chưa thanh toán được giữ trong thời hạn thanh toán hiển thị trên màn hình; quá hạn đơn tự động hết hiệu lực và không có vé nào được phát hành.", "Với hình thức thanh toán sau, chỗ được giữ đến hạn ghi trên đơn; quá hạn đơn tự hết hiệu lực.", "Giá vé theo biểu giá đang áp dụng tại thời điểm đặt; trẻ em dưới " + C.FREE_AGE + " tuổi được miễn phí."]) +
+        sec("3. Sử dụng vé", ["Vé chỉ dùng đúng ngày đi và đúng tuyến đã chọn; vé lượt chỉ dùng một lần, vé ngày dùng không giới hạn lượt trong ngày.", "Vé đã sử dụng, đã hủy hoặc quá ngày đi không còn hiệu lực. Mỗi mã QR gắn với một vé; mã bị sao chép hoặc làm giả sẽ bị từ chối ở cổng soát vé.", "Giờ tàu hiển thị là dự kiến và có thể thay đổi theo điều kiện vận hành."]) +
+        sec("4. Hủy vé và hoàn tiền", ["Đơn chưa thanh toán có thể hủy miễn phí.", "Vé đã thanh toán được gửi yêu cầu hoàn tiền khi hủy; yêu cầu được quản trị viên xem xét và hoàn về phương thức thanh toán ban đầu.", "Yêu cầu hoàn tiền có thể bị từ chối khi: " + Object.entries(R).filter(([k]) => k !== "OTHER").map(([, v]) => low(v)).join("; ") + ". Lý do cụ thể được hiển thị trong chi tiết đặt chỗ của bạn."]) +
+        sec("5. Trách nhiệm", "Hanoi Metro không chịu trách nhiệm về thiệt hại phát sinh do bạn để lộ thông tin đăng nhập, mã OTP hoặc mã QR của vé. Chúng tôi có thể cập nhật điều khoản này và sẽ thông báo trên website khi có thay đổi quan trọng."));
+    }
+  };
+  App.pages.privacy = {
+    title: "Chính sách bảo mật",
+    render() {
+      return doc("Chính sách bảo mật", "Cách chúng tôi thu thập, sử dụng và bảo vệ thông tin cá nhân của bạn.",
+        sec("1. Thông tin chúng tôi thu thập", ["Thông tin tài khoản: họ tên, tên đăng nhập, email, số điện thoại, ngày sinh, giới tính, giấy tờ tùy thân (nếu bạn tự nhập).", "Thông tin đặt vé: hành trình, ngày giờ, danh sách hành khách và thông tin liên hệ.", "Thông tin giao dịch: mã giao dịch, phương thức, số tiền và trạng thái. Chúng tôi không lưu số thẻ đầy đủ, mã CVV hay mật khẩu ngân hàng của bạn."]) +
+        sec("2. Mục đích sử dụng", ["Tạo và quản lý tài khoản, xác minh danh tính bằng mã OTP.", "Xử lý đơn đặt vé, thanh toán, hoàn tiền và phát hành vé điện tử.", "Hỗ trợ khách hàng, phát hiện và ngăn chặn gian lận."]) +
+        sec("3. Bảo vệ thông tin", ["Mật khẩu được băm kèm muối, không lưu dạng gốc; mã OTP chỉ lưu dạng băm, có hiệu lực ngắn và giới hạn số lần nhập sai.", "Thao tác quản trị được ghi nhật ký; chỉ quản trị viên được phép xem dữ liệu khách hàng."]) +
+        sec("4. Chia sẻ thông tin", "Chúng tôi không bán thông tin cá nhân. Thông tin chỉ được chia sẻ với đơn vị thanh toán để xử lý giao dịch, hoặc khi cơ quan có thẩm quyền yêu cầu theo quy định pháp luật.") +
+        sec("5. Quyền của bạn", ["Xem và cập nhật thông tin tại Tài khoản → Thông tin cá nhân.", "Đổi mật khẩu tại Tài khoản → Bảo mật.", "Yêu cầu xóa tài khoản hoặc giải đáp thắc mắc qua hotline."]));
+    }
+  };
+
+  /* Bấm liên kết Điều khoản / Chính sách → mở popup, không chuyển trang hay mở tab mới */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href="#/terms"],a[href="#/privacy"]'); if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    const pg = App.pages[a.getAttribute("href").slice(2)], prev = document.activeElement;
+    const art = new DOMParser().parseFromString(pg.render(), "text/html").querySelector(".legal");
+    const scrim = document.createElement("div"); scrim.className = "scrim";
+    scrim.innerHTML = '<div class="modal wide" role="dialog" aria-modal="true" aria-label="' + UI.esc(pg.title) + '" style="max-height:86vh;overflow:auto"><h2>' + UI.esc(pg.title) + '</h2><div class="legal">' + (art ? art.innerHTML : "") + '</div><div class="row" style="margin-top:16px"><button class="btn" data-x>Đóng</button></div></div>';
+    const close = () => { document.removeEventListener("keydown", key, true); scrim.remove(); if (prev && prev.focus) prev.focus(); };
+    const key = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } };
+    scrim.addEventListener("click", (ev) => { if (ev.target === scrim || ev.target.closest("[data-x]")) close(); });
+    document.addEventListener("keydown", key, true); document.body.appendChild(scrim); scrim.querySelector("[data-x]").focus();
+  });
+
   /* ---------- Hỗ trợ ---------- */
   App.pages.support = {
     title: "Hỗ trợ",
     render() {
-      return '<div class="pagehead"><div class="wrap"><h1>Trung tâm hỗ trợ</h1><p>Câu hỏi thường gặp và thông tin liên hệ.</p></div></div><div class="wrap page"><div class="layout"><div>' + faqHtml(MetroData.FAQ.length) + '</div><aside class="aside"><div class="card"><h3>Liên hệ</h3><div class="sum-row"><span>Hotline</span><b>' + MetroData.HOTLINE + '</b></div><div class="sum-row"><span>Giờ làm việc</span><b>05:30 – 22:00</b></div><p class="mut" style="margin-top:10px">Số điện thoại lấy theo trang tham chiếu. Bản demo không có kênh chat hoặc email thật.</p></div><div class="card"><h3>Thông báo vận hành</h3><p class="mut">Giờ chạy tàu 05:30 – 22:00 hằng ngày; giãn cách 6 – 10 phút/chuyến. Không có thông báo đặc biệt.</p></div></aside></div></div>';
+      return '<div class="pagehead"><div class="wrap"><h1>Trung tâm hỗ trợ</h1><p>Câu hỏi thường gặp và thông tin liên hệ.</p></div></div><div class="wrap page"><div class="layout"><div>' + faqHtml(MetroData.FAQ.length) + '</div><aside class="aside"><div class="card"><h3>Liên hệ</h3><div class="sum-row"><span>Hotline</span><b>' + MetroData.HOTLINE + '</b></div><div class="sum-row"><span>Giờ làm việc</span><b>05:30 – 22:00</b></div></div><div class="card"><h3>Thông báo vận hành</h3><p class="mut">Giờ chạy tàu 05:30 – 22:00 hằng ngày; giãn cách 6 – 10 phút/chuyến. Không có thông báo đặc biệt.</p></div></aside></div></div>';
     }
   };
 })();

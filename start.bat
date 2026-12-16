@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Demo dat ve tau dien Ha Noi
+title Hanoi Metro - Dat ve tau dien
 
 if not exist "index.html" (
   if exist "out\index.html" (
@@ -15,7 +15,7 @@ if not exist "index.html" (
   set "PAGE=index.html"
 )
 
-echo Dang mo demo: %PAGE%
+echo Dang mo trang: %PAGE%
 start "" "%PAGE%"
 
 echo.
@@ -27,7 +27,7 @@ if errorlevel 1 (
   echo Chua cai Node.js, bo qua kiem thu. Tai tai https://nodejs.org
   goto :end
 )
-node --test test\core.test.js test\features.test.js
+node --test test\core.test.js test\features.test.js test\flow.test.js
 echo.
 
 :end

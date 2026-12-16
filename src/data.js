@@ -1,4 +1,4 @@
-/* Dữ liệu trình bày: mã ga, địa chỉ (theo trang tham chiếu motre-hanoi-web.vercel.app/lines), câu hỏi thường gặp. */
+/* Dữ liệu trình bày: mã ga, địa chỉ, câu hỏi thường gặp. */
 (function () {
   const ADDR = {
     "2A": ["167 Hào Nam, Đống Đa", "Đường Hoàng Cầu, Đống Đa", "Đường Láng, Đống Đa", "Đường Láng, Đống Đa", "Nguyễn Trãi, Thanh Xuân", "Nguyễn Trãi, Thanh Xuân", "Trần Phú, Hà Đông", "Trần Phú, Hà Đông", "Quang Trung, Hà Đông", "Quang Trung, Hà Đông", "Quang Trung, Hà Đông", "Bến xe Yên Nghĩa, Hà Đông"],
@@ -21,9 +21,8 @@
     ["Tôi có thể mua vé trước bao nhiêu ngày?", "Tối đa 7 ngày kể từ hôm nay, và không thể chọn ngày trong quá khứ."],
     ["Trẻ em được tính vé như thế nào?", "Trẻ em dưới 6 tuổi được miễn phí vé lượt. Vẫn cần khai báo họ tên và tuổi để phát hành vé."],
     ["Vé lượt khác vé ngày ở điểm nào?", "Vé lượt dùng cho một hành trình giữa hai ga và chuyển sang “Đã sử dụng” sau lần quét hợp lệ. Vé ngày đi không giới hạn số lượt trong ngày, trên một tuyến."],
-    ["Có thể hủy vé không?", "Có, với vé còn hiệu lực. Vé đã sử dụng, đã hết hạn hoặc đã hủy không thể hủy. Trong bản demo, tiền hoàn là mô phỏng."],
+    ["Có thể hủy vé không?", "Có, với vé còn hiệu lực. Vé đã sử dụng, đã hết hạn hoặc đã hủy không thể hủy."],
     ["Tôi đi giữa hai tuyến thì sao?", "Hệ thống hiện bán vé theo từng tuyến (2A hoặc 3). Hành trình liên tuyến cần mua vé riêng cho mỗi tuyến."],
-    ["Thanh toán có thu tiền thật không?", "Không. Đây là bản demo học tập: thanh toán, hoàn tiền và cổng soát vé đều là mô phỏng; dữ liệu chỉ lưu trong trình duyệt của bạn."]
-  ];
+      ];
   window.MetroData = { LINE_IDS, lineList: () => LINE_IDS.map((id) => MetroCore.LINES[id]), stations, LINE_META, FAQ, HOTLINE: "1900 636 535" };
 })();

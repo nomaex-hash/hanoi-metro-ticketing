@@ -66,11 +66,31 @@
   const TicketCard = {
     html(t, { actions = true } = {}) {
       const L = C.LINES[t.lineId];
-      return '<article class="tk" style="--c:' + color(t.lineId) + '"><div class="bar"></div><div class="main"><div class="row between"><span class="mut">' + esc(MetroData.LINE_META[t.lineId].short + " · " + (t.type === "DAY" ? "Vé ngày" : "Vé lượt")) + "</span>" + UI.badge(t.status) + "</div>" +
+      return '<article class="tk" style="--c:' + color(t.lineId) + '"><div class="bar"></div><div class="main"><div class="row between"><span class="mut">' + esc(MetroData.LINE_META[t.lineId].short + " · " + (t.type === "DAY" ? "Vé ngày" : "Vé lượt") + (t.leg === "RETURN" ? " · Chiều về" : t.leg === "OUT" ? " · Chiều đi" : "")) + "</span>" + UI.badge(t.status) + "</div>" +
         '<div class="tk-route">' + esc(t.from) + ' <span aria-label="đến">→</span> ' + esc(t.to) + "</div>" +
         '<dl class="kv"><dt>Hành khách</dt><dd>' + esc(t.passengerName || "—") + (t.age != null ? " (" + t.age + " tuổi)" : "") + "</dd><dt>Ngày đi</dt><dd>" + UI.fmtDate(t.travelDate) + "</dd><dt>Giá vé</dt><dd>" + fmt(t.price) + "</dd><dt>Số trạm</dt><dd>" + C.countStops(t.lineId, t.from, t.to) + "</dd></dl>" +
-        (actions ? '<div class="row no-print" style="margin-top:14px"><a class="btn sm" href="#/ticket/' + t.code + '">Chi tiết</a></div>' : "") + '</div><div class="stub"><div class="mut">Mã vé</div><div class="tk-code">' + esc(t.code) + '</div><div class="noqr">Mã QR chưa được hỗ trợ trong bản demo. Đọc mã vé này tại cổng soát vé.</div></div></article>';
+        (actions ? '<div class="row no-print" style="margin-top:14px"><a class="btn sm" href="#/ticket/' + t.code + '">Chi tiết</a></div>' : "") + '</div><div class="stub"><div class="mut">Mã vé</div><div class="tk-code">' + esc(t.code) + '</div>' + (t.qr ? '<div class="qr" role="img" aria-label="Mã QR của vé ' + esc(t.code) + '">' + MetroQR.svg(t.qr, { px: 4, margin: 2 }) + '</div><div class="noqr">Quét mã QR tại cổng soát vé</div>' : '<div class="noqr">' + (t.status === "PENDING" ? "Chưa thanh toán – chưa có mã QR" : t.status === "ACTIVE" ? "" : "Mã QR không còn hiệu lực") + '</div>') + '</div></article>';
     }
   };
-  window.Parts = { Diagram, Search, TicketCard, color };
+  const bankBox = (info, ref, amount) => info
+    ? '<div class="bank"><h3 style="margin-top:0">Thông tin chuyển khoản</h3><dl class="kv"><dt>Ngân hàng</dt><dd>' + esc(info.bank) + '</dd><dt>Số tài khoản</dt><dd class="copy">' + esc(info.accountNo) + '</dd><dt>Chủ tài khoản</dt><dd>' + esc(info.accountName) + '</dd><dt>Số tiền</dt><dd>' + fmt(amount) + '</dd><dt>Nội dung</dt><dd class="copy">' + esc(ref) + '</dd></dl><p class="mut" style="margin:10px 0 0">Vui lòng nhập đúng nội dung chuyển khoản để được xác nhận nhanh. Vé có hiệu lực sau khi chúng tôi nhận được tiền.</p></div>'
+    : UI.alertBox("warn", "Thông tin chuyển khoản chưa sẵn sàng. Vui lòng liên hệ hotline " + MetroData.HOTLINE + ".");
+  /* In: chờ trình duyệt vẽ xong khung hình hiện tại rồi mới mở hộp thoại in để không bị giật */
+  // In qua iframe ẩn chỉ chứa vé → không phải dựng lại cả trang (nhanh, không giật)
+  const print = () => {
+    const parts = Array.from(document.querySelectorAll("main .print-only, main .tk"));
+    if (!parts.length) { window.print(); return; }
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    const done = () => setTimeout(() => f.remove(), 500);
+    f.onload = () => {
+      const w = f.contentWindow; if (!w) return;
+      w.onafterprint = done;
+      setTimeout(() => { w.focus(); w.print(); setTimeout(done, 60000); }, 50);
+    };
+    f.srcdoc = '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="css/app.css"></head><body style="background:#fff"><div class="wrap page" style="padding:0">' + parts.map((p) => p.outerHTML).join("") + "</div></body></html>";
+    document.body.appendChild(f);
+  };
+  window.Parts = { print, bankBox, Diagram, Search, TicketCard, color };
 })();

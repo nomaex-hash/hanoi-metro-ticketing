@@ -3,7 +3,14 @@ CREATE TABLE nguoi_dung (
   ma_nd INTEGER PRIMARY KEY AUTOINCREMENT,
   ho_ten TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE CHECK (email LIKE '%_@_%._%'),
-  mat_khau_hash TEXT NOT NULL,
+  ten_dang_nhap TEXT UNIQUE CHECK (ten_dang_nhap IS NULL OR length(ten_dang_nhap) BETWEEN 3 AND 20),
+  mat_khau_hash TEXT NOT NULL,   -- SHA-256 có muối, lặp nhiều vòng (không lưu mật khẩu gốc)
+  muoi TEXT,
+  da_xac_minh_email INTEGER NOT NULL DEFAULT 0 CHECK (da_xac_minh_email IN (0,1)),
+  da_xac_minh_sdt INTEGER NOT NULL DEFAULT 0 CHECK (da_xac_minh_sdt IN (0,1)),
+  ngay_sinh TEXT, gioi_tinh TEXT CHECK (gioi_tinh IS NULL OR gioi_tinh IN ('male','female','other')),
+  loai_giay_to TEXT CHECK (loai_giay_to IS NULL OR loai_giay_to IN ('CCCD','CMND','PASSPORT')), so_giay_to TEXT,
+  so_lan_sai INTEGER NOT NULL DEFAULT 0, khoa_den TEXT,
   vai_tro TEXT NOT NULL DEFAULT 'passenger' CHECK (vai_tro IN ('passenger','admin')),
   so_dien_thoai TEXT,
   bi_khoa INTEGER NOT NULL DEFAULT 0 CHECK (bi_khoa IN (0,1)),
@@ -47,8 +54,12 @@ CREATE TABLE don_hang (
   pttt TEXT NOT NULL,
   ma_giao_dich TEXT UNIQUE,
   khoa_chong_trung TEXT,
-  trang_thai_dat TEXT NOT NULL DEFAULT 'CONFIRMED' CHECK (trang_thai_dat IN ('CONFIRMED','CANCELLED')),
-  trang_thai_tt TEXT NOT NULL DEFAULT 'PAID' CHECK (trang_thai_tt IN ('PAID','FREE','REFUNDED','PARTIALLY_REFUNDED')),
+  ma_dat_cho TEXT UNIQUE,          -- BK-XXXXXXXX
+  ngay_di TEXT, ngay_ve TEXT, gio_di TEXT, gio_ve TEXT,
+  lien_he_ten TEXT, lien_he_sdt TEXT, lien_he_email TEXT,
+  het_han_luc TEXT,
+  trang_thai_dat TEXT NOT NULL DEFAULT 'CONFIRMED' CHECK (trang_thai_dat IN ('DRAFT','PENDING_PAYMENT','CONFIRMED','EXPIRED','CANCELLED','REFUND_PENDING','REFUNDED')),
+  trang_thai_tt TEXT NOT NULL DEFAULT 'SUCCESS' CHECK (trang_thai_tt IN ('UNPAID','SUCCESS','FAILED','EXPIRED','CANCELLED','FREE','REFUNDED','PARTIALLY_REFUNDED')),
   ngay_tao TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE ve (
@@ -62,7 +73,8 @@ CREATE TABLE ve (
   tuoi_hanh_khach INTEGER NOT NULL CHECK (tuoi_hanh_khach BETWEEN 0 AND 120),
   gia INTEGER NOT NULL CHECK (gia >= 0),
   ngay_di TEXT NOT NULL,
-  trang_thai TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (trang_thai IN ('ACTIVE','USED','CANCELLED','EXPIRED')),
+  chieu TEXT NOT NULL DEFAULT 'OUT' CHECK (chieu IN ('OUT','RETURN')),
+  trang_thai TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (trang_thai IN ('PENDING','ACTIVE','USED','CANCELLED','EXPIRED')), -- chỉ ACTIVE sau khi thanh toán thành công
   ngay_tao TEXT NOT NULL DEFAULT (datetime('now')),
   CHECK (ga_di <> ga_den)
 );
@@ -73,7 +85,9 @@ CREATE TABLE giao_dich (
   ma_nd INTEGER NOT NULL REFERENCES nguoi_dung(ma_nd),
   so_tien INTEGER NOT NULL, -- âm = hoàn tiền
   pttt TEXT NOT NULL,
-  trang_thai TEXT NOT NULL CHECK (trang_thai IN ('SUCCESS','FAILED','REFUNDED','FREE')),
+  loai TEXT NOT NULL DEFAULT 'PAYMENT' CHECK (loai IN ('PAYMENT','REFUND')),
+  trang_thai TEXT NOT NULL CHECK (trang_thai IN ('CREATED','PENDING','PROCESSING','SUCCESS','FAILED','EXPIRED','CANCELLED','REFUNDED','FREE')),
+  het_han_luc TEXT, kich_ban TEXT, buoc TEXT,
   ghi_chu TEXT,
   ngay_tao TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -96,3 +110,42 @@ CREATE INDEX idx_ve_don_hang ON ve(ma_dh);
 CREATE INDEX idx_ve_trang_thai ON ve(trang_thai, ngay_di);
 CREATE INDEX idx_ga_tuyen ON ga(ma_tuyen, thu_tu);
 CREATE INDEX idx_gd_nd ON giao_dich(ma_nd, ngay_tao);
+
+-- Sự kiện & callback của từng lần thanh toán (idempotency theo ma_callback)
+CREATE TABLE giao_dich_su_kien (
+  ma_sk INTEGER PRIMARY KEY AUTOINCREMENT,
+  ma_gd INTEGER NOT NULL REFERENCES giao_dich(ma_gd),
+  loai TEXT NOT NULL, ghi_chu TEXT, ma_callback TEXT,
+  ngay_tao TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (ma_gd, ma_callback)
+);
+-- OTP: chỉ lưu băm (muối + SHA-256), không bao giờ lưu mã gốc
+CREATE TABLE otp (
+  ma_otp INTEGER PRIMARY KEY AUTOINCREMENT,
+  ma_nd INTEGER REFERENCES nguoi_dung(ma_nd),
+  muc_dich TEXT NOT NULL CHECK (muc_dich IN ('register','reset')),
+  kenh TEXT NOT NULL CHECK (kenh IN ('email','sms')),
+  nguoi_nhan TEXT NOT NULL, muoi TEXT NOT NULL, ma_bam TEXT NOT NULL,
+  het_han_luc TEXT NOT NULL, so_lan_sai INTEGER NOT NULL DEFAULT 0,
+  da_dung INTEGER NOT NULL DEFAULT 0, bi_khoa INTEGER NOT NULL DEFAULT 0,
+  gui_luc TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE hoan_tien (
+  ma_ht INTEGER PRIMARY KEY AUTOINCREMENT,
+  ma_hoan_tien TEXT NOT NULL UNIQUE,
+  ma_dh INTEGER NOT NULL REFERENCES don_hang(ma_dh),
+  ma_ve TEXT NOT NULL REFERENCES ve(ma_ve),
+  so_tien INTEGER NOT NULL CHECK (so_tien > 0),
+  trang_thai TEXT NOT NULL DEFAULT 'REQUESTED' CHECK (trang_thai IN ('REQUESTED','REFUNDED','REJECTED')),
+  ngay_tao TEXT NOT NULL DEFAULT (datetime('now')), ngay_xu_ly TEXT
+);
+CREATE TABLE hanh_khach_da_luu (
+  ma_hk INTEGER PRIMARY KEY AUTOINCREMENT,
+  ma_nd INTEGER NOT NULL REFERENCES nguoi_dung(ma_nd),
+  ho_ten TEXT NOT NULL, ngay_sinh TEXT NOT NULL, quan_he TEXT
+);
+CREATE TABLE nhat_ky (
+  ma_nk INTEGER PRIMARY KEY AUTOINCREMENT,
+  nguoi_thuc_hien TEXT NOT NULL, hanh_dong TEXT NOT NULL, doi_tuong TEXT, chi_tiet TEXT,
+  ngay_tao TEXT NOT NULL DEFAULT (datetime('now'))
+);

@@ -5,16 +5,24 @@
   let mem = null;
   function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return mem; }
   const svc = new MetroCore.MetroService(load());
-  MetroCore.seedDemoAccounts(svc);
+  MetroCore.seedAccounts(svc);
+  MetroCore.seedSampleData(svc);
+  MetroCore.seedSampleExtra(svc); MetroCore.seedSampleTime(svc);
+  /* Chế độ phát triển: chỉ bật khi chạy từ file://, localhost hoặc thêm ?dev=1. Khi bật, mã OTP được đưa vào "hộp thư dev" tách biệt (không bao giờ hiển thị trên trang công khai). */
+  const OKEY = "metro-dev-outbox", PKEY = "metro-session-persist";
+  const devMode = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]dev=1/.test(location.href);
+  svc.mailer = (m) => { if (!devMode) return; try { const a = JSON.parse(localStorage.getItem(OKEY) || "[]"); a.unshift(m); localStorage.setItem(OKEY, JSON.stringify(a.slice(0, 30))); } catch (e) {} };
   let storageOk = true;
   function save() { mem = svc.s; try { localStorage.setItem(KEY, JSON.stringify(svc.s)); } catch (e) { if (storageOk) { storageOk = false; UI.toast("Không lưu được dữ liệu vào trình duyệt; dữ liệu chỉ giữ trong phiên này.", "err"); } } }
   save();
-  try { const id = Number(sessionStorage.getItem(SKEY)); if (id && svc.s.users.some((u) => u.id === id && !u.disabled)) svc.session = id; } catch (e) {}
-  function setSession() { try { svc.session ? sessionStorage.setItem(SKEY, svc.session) : sessionStorage.removeItem(SKEY); } catch (e) {} }
+  try { const id = Number(sessionStorage.getItem(SKEY) || localStorage.getItem(PKEY)); if (id && svc.s.users.some((u) => u.id === id && !u.disabled)) { svc.session = id; svc.remember = !!localStorage.getItem(PKEY); } } catch (e) {}
+  function setSession() { try { if (svc.session) { sessionStorage.setItem(SKEY, svc.session); svc.remember ? localStorage.setItem(PKEY, svc.session) : localStorage.removeItem(PKEY); } else { sessionStorage.removeItem(SKEY); localStorage.removeItem(PKEY); } } catch (e) {} }
 
-  const App = { svc, save, pages: {}, draft: null, setSession };
+  const App = { svc, save, pages: {}, draft: null, setSession, devMode, outboxKey: OKEY, leave: [] };
+  /* Đăng ký hàm dọn dẹp (xóa bộ đếm giờ...) chạy khi rời trang */
+  App.onLeave = (fn) => { App.leave.push(fn); };
   const NAV = [["", "Trang chủ"], ["booking", "Mua vé"], ["lines", "Tuyến & ga"], ["pricing", "Bảng giá"], ["support", "Hỗ trợ"]];
-  const GUARD = { account: "user", checkout: "user", ticket: "user", admin: "admin", gate: "admin" };
+  const GUARD = { account: "user", checkout: "user", pay: "user", order: "user", ticket: "user", admin: "admin", gate: "admin" };
 
   function parse() {
     const h = location.hash.replace(/^#\/?/, ""), [path, qs] = h.split("?");
@@ -30,30 +38,34 @@
     const links = NAV.map(([k, t]) => '<a href="#/' + k + '"' + (k === cur ? ' aria-current="page"' : "") + ">" + t + "</a>").join("");
     const right = u ? '<span class="sep"></span><div class="user-menu"><button id="um" aria-haspopup="true" aria-expanded="false"><span class="avatar">' + esc(u.name.trim().charAt(0).toUpperCase()) + "</span>" + esc(u.name.split(" ").slice(-1)[0]) + '</button></div>'
       : '<span class="sep"></span><a href="#/login">Đăng nhập</a><a class="btn sm" href="#/register" style="color:#fff">Đăng ký</a>';
-    return '<div class="demo-banner" role="note">Bản demo học tập: thanh toán, hoàn tiền và soát vé đều là <b>mô phỏng</b>; dữ liệu chỉ lưu trong trình duyệt của bạn.</div>' +
-      '<div class="topbar"><div class="wrap"><span>Giờ vận hành: <b>05:30 – 22:00</b> · giãn cách 6 – 10 phút</span><span>Hỗ trợ: <b>' + MetroData.HOTLINE + "</b></span></div></div>" +
+    return '<div class="topbar"><div class="wrap"><span>Giờ vận hành: <b>05:30 – 22:00</b> · giãn cách 6 – 10 phút</span><span>Hỗ trợ: <b>' + MetroData.HOTLINE + "</b></span></div></div>" +
       '<header class="site-h"><div class="wrap"><a class="brand" href="#/">' + LOGO + "<span>Hanoi Metro<small>Cổng đặt vé tàu điện</small></span></a>" +
       '<button class="menu-btn" id="mb" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">' + icon("menu", 20) + '</button><nav class="nav" id="nav" aria-label="Điều hướng chính">' + links + right + "</nav></div></header>";
   }
   function footer() {
-    return '<footer class="site-foot"><div class="wrap"><div class="fg"><div><h4>Hanoi Metro – Cổng đặt vé</h4><p>Đặt vé tàu điện Tuyến 2A Cát Linh – Hà Đông và Tuyến 3 Nhổn – Cầu Giấy. Dự án demo môn Công nghệ phần mềm – Nhóm 8.</p></div>' +
-      '<div><h4>Đặt vé</h4><a href="#/booking">Mua vé trực tuyến</a><a href="#/pricing">Bảng giá vé</a><a href="#/account/tickets">Vé của tôi</a></div>' +
-      '<div><h4>Thông tin</h4><a href="#/lines">Tuyến & ga</a><a href="#/support">Câu hỏi thường gặp</a><a href="#/gate">Cổng soát vé (demo, quản trị)</a></div>' +
-      '<div><h4>Liên hệ</h4><p>Hotline: <b style="color:#fff">' + MetroData.HOTLINE + '</b><br>05:30 – 22:00 hằng ngày</p><p class="mut" style="color:#8ea3c8">Số liệu tuyến, ga, biểu giá lấy theo trang tham chiếu Hanoi Motre.</p></div></div>' +
-      '<div class="copy">© 2026 Bản demo học tập. Không phải sản phẩm chính thức của đơn vị vận hành.</div></div></footer>';
+    return '<footer class="site-foot"><div class="wrap"><div class="fg"><div><h4>Hanoi Metro – Cổng đặt vé</h4><p>Đặt vé tàu điện Tuyến 2A Cát Linh – Hà Đông và Tuyến 3 Nhổn – Cầu Giấy.</p></div>' +
+      '<div><h4>Đặt vé</h4><a href="#/booking">Mua vé trực tuyến</a><a href="#/pricing">Bảng giá vé</a><a href="#/account/tickets">Ví vé của tôi</a></div>' +
+      '<div><h4>Thông tin</h4><a href="#/lines">Tuyến & ga</a><a href="#/support">Câu hỏi thường gặp</a><a href="#/terms">Điều khoản sử dụng</a><a href="#/privacy">Chính sách bảo mật</a></div>' +
+      '<div><h4>Liên hệ</h4><p>Hotline: <b style="color:#fff">' + MetroData.HOTLINE + '</b><br>05:30 – 22:00 hằng ngày</p></div></div>' +
+      '<div class="copy">© 2026 Hanoi Metro – Cổng đặt vé tàu điện.</div></div></footer>';
   }
 
   function notFound() { return '<div class="wrap page">' + UI.empty("Không tìm thấy trang", "Đường dẫn không tồn tại hoặc đã được di chuyển.", '<a class="btn" href="#/">Về trang chủ</a>') + "</div>"; }
   function forbidden() { return '<div class="wrap page">' + UI.empty("Không có quyền truy cập", "Khu vực này chỉ dành cho quản trị viên.", '<a class="btn" href="#/">Về trang chủ</a>') + "</div>"; }
 
-  let lastCtx = null;
+  let lastCtx = null, lastRoute = null;
   function render() {
+    while (App.leave.length) { try { App.leave.pop()(); } catch (e) {} }
+    try { svc.sweep(new Date()); save(); } catch (e) {}
     const route = parse(), name = route.parts[0] || "home";
     const guard = GUARD[name === "home" ? "" : name];
     const root = document.getElementById("app");
     document.getElementById("hdr").innerHTML = header(route);
     wireHeader();
     const main = document.getElementById("main");
+    /* Chỉ chạy hiệu ứng chuyển trang khi đổi đường dẫn; vẽ lại cùng trang thì giữ nguyên vị trí cuộn, không nháy */
+    const same = lastRoute === route.raw, keepY = same ? window.scrollY : 0; lastRoute = route.raw;
+    main.classList.toggle("enter", !same);
     let page = App.pages[name];
     if (guard && !svc.session) { App.go("login?next=" + encodeURIComponent(route.raw)); return; }
     if (guard === "admin" && (svc.currentUser() || {}).role !== "admin") { main.innerHTML = forbidden(); document.title = "Không có quyền – Hanoi Metro"; return; }
@@ -64,6 +76,8 @@
       main.innerHTML = page.render(ctx);
       document.title = (typeof page.title === "function" ? page.title(ctx) : page.title) + " – Hanoi Metro";
       if (page.mount) page.mount(main, ctx);
+      UI.enhancePasswords(main);
+      if (same) window.scrollTo(0, keepY);
     } catch (e) {
       console.error(e);
       main.innerHTML = '<div class="wrap page">' + UI.alertBox("err", "Đã xảy ra lỗi khi hiển thị trang. Vui lòng thử lại.") + '<a class="btn" href="#/">Về trang chủ</a></div>';
@@ -82,7 +96,7 @@
     const u = svc.currentUser(), d = document.createElement("div");
     d.className = "dropdown"; d.id = "ddm"; d.setAttribute("role", "menu");
     d.innerHTML = '<div style="padding:8px 12px"><b>' + esc(u.name) + '</b><div class="mut">' + esc(u.email) + "</div></div><hr style='border:0;border-top:1px solid var(--line);margin:4px 0'>" +
-      '<a role="menuitem" href="#/account">Tổng quan tài khoản</a><a role="menuitem" href="#/account/tickets">Vé của tôi</a><a role="menuitem" href="#/account/profile">Hồ sơ & cài đặt</a>' +
+      '<a role="menuitem" href="#/account">Tổng quan tài khoản</a><a role="menuitem" href="#/account/bookings">Đặt chỗ của tôi</a><a role="menuitem" href="#/account/tickets">Ví vé</a><a role="menuitem" href="#/account/profile">Hồ sơ & bảo mật</a>' +
       (u.role === "admin" ? '<a role="menuitem" href="#/admin">Quản trị hệ thống</a>' : "") + '<button role="menuitem" id="lo">Đăng xuất</button>';
     btn.parentElement.appendChild(d); btn.setAttribute("aria-expanded", "true");
     d.querySelector("a,button").focus();

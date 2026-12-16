@@ -1,75 +1,36 @@
-/* Tài khoản: đăng nhập/ký/quên mật khẩu và bảng điều khiển hành khách */
+/* Bảng điều khiển hành khách: tổng quan, đặt chỗ, ví vé, thanh toán, hành khách đã lưu, hồ sơ, bảo mật; chi tiết đơn */
 (function () {
   const { esc, fmt } = UI, C = MetroCore, { TicketCard } = Parts;
-  const field = (id, label, type, extra = "") => '<div class="field"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" type="' + type + '" ' + extra + "></div>";
-  const authShell = (title, sub, body) => '<div class="wrap page"><div class="auth"><div class="card"><h1 style="font-size:1.6rem">' + title + '</h1><p class="mut">' + sub + "</p>" + body + "</div></div></div>";
-  const nextUrl = (q) => { try { const n = decodeURIComponent(q.next || ""); return n && !/^(login|register)/.test(n) ? n : ""; } catch (e) { return ""; } };
-  function formErr(form, text) { let b = form.querySelector(".form-err"); if (!b) { b = document.createElement("div"); b.className = "form-err"; b.setAttribute("aria-live", "polite"); form.appendChild(b); } b.innerHTML = text ? UI.alertBox("err", text) : ""; }
+  const field = (id, label, type, extra = "", hint = "") => '<div class="field"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" type="' + type + '" ' + extra + ">" + (hint ? '<div class="hint">' + hint + "</div>" : "") + "</div>";
+  const TABS = [["", "Tổng quan"], ["bookings", "Đặt chỗ"], ["tickets", "Ví vé"], ["payments", "Thanh toán"], ["passengers", "Hành khách đã lưu"], ["profile", "Thông tin cá nhân"], ["security", "Bảo mật"]];
+  const BK = { DRAFT: "Nháp", PENDING_PAYMENT: "Chờ thanh toán", CONFIRMED: "Đã xác nhận", EXPIRED: "Hết hạn", CANCELLED: "Đã hủy", REFUND_PENDING: "Chờ hoàn tiền", REFUNDED: "Đã hoàn tiền" };
+  const PS = { UNPAID: "Chưa thanh toán", CREATED: "Chờ thanh toán", PENDING: "Chờ thanh toán", PROCESSING: "Chờ thanh toán", SUCCESS: "Thành công", FAILED: "Thất bại", EXPIRED: "Hết hạn", CANCELLED: "Đã hủy", REFUNDED: "Đã hoàn tiền", PARTIALLY_REFUNDED: "Hoàn một phần", FREE: "Miễn phí" };
+  Parts.BK = BK; Parts.PS = PS;
+  /* Trạng thái "đang xử lý/đã tạo" được gộp vào "chờ thanh toán" khi hiển thị và lọc */
+  Parts.psGroup = (r) => (r.status === "PROCESSING" || r.status === "CREATED" ? "PENDING" : r.status);
+  Parts.PS_OPTIONS = Object.entries(PS).filter(([k]) => !["PROCESSING", "CREATED"].includes(k));
+  const bk = (s) => '<span class="badge ' + s + '">' + (BK[s] || s) + "</span>", ps = (s) => '<span class="badge ' + s + '">' + (PS[s] || s) + "</span>";
+  Parts.bkBadge = bk; Parts.psBadge = ps;
 
-  App.pages.login = {
-    title: "Đăng nhập",
-    render({ query, svc }) {
-      if (svc.session) return '<div class="wrap page">' + UI.alertBox("info", "Bạn đã đăng nhập.") + '<a class="btn" href="#/account">Vào tài khoản</a></div>';
-      return authShell("Đăng nhập", query.next ? "Đăng nhập để tiếp tục." : "Chào mừng bạn quay lại.", '<form id="f" novalidate>' + field("e", "Email", "email", 'autocomplete="username" inputmode="email"') + field("p", "Mật khẩu", "password", 'autocomplete="current-password"') +
-        '<div class="row between" style="margin-bottom:14px"><a href="#/forgot">Quên mật khẩu?</a></div><button class="btn" style="width:100%" type="submit">Đăng nhập</button></form><p style="margin-top:16px">Chưa có tài khoản? <a href="#/register' + (query.next ? "?next=" + encodeURIComponent(query.next) : "") + '">Đăng ký</a></p>' +
-        '<div class="alert info" style="font-size:.84rem"><div><b>Tài khoản demo</b><br>Hành khách: hanhkhach@demo.vn / demo123<br>Quản trị: admin@demo.vn / admin123</div></div>');
-    },
-    mount(root, { app, svc, query }) {
-      const f = root.querySelector("#f"); if (!f) return;
-      f.onsubmit = (e) => { e.preventDefault(); const em = f.e, pw = f.p; UI.setErr(em, ""); UI.setErr(pw, "");
-        if (!em.value.trim()) return UI.setErr(em, "Vui lòng nhập email"), em.focus(); if (!pw.value) return UI.setErr(pw, "Vui lòng nhập mật khẩu"), pw.focus();
-        try { const u = svc.login(em.value, pw.value); app.setSession(); UI.toast("Xin chào, " + u.name); app.go(nextUrl(query) || (u.role === "admin" ? "admin" : "account")); } catch (x) { formErr(f, x.message); } };
-    }
-  };
-  App.pages.register = {
-    title: "Đăng ký",
-    render({ query, svc }) {
-      if (svc.session) return '<div class="wrap page">' + UI.alertBox("info", "Bạn đã đăng nhập.") + '<a class="btn" href="#/account">Vào tài khoản</a></div>';
-      return authShell("Tạo tài khoản", "Đăng ký để mua vé và quản lý vé của bạn.", '<form id="f" novalidate>' + field("n", "Họ tên", "text", 'autocomplete="name" maxlength="80"') + field("e", "Email", "email", 'autocomplete="email" inputmode="email"') + field("p", "Mật khẩu", "password", 'autocomplete="new-password" aria-describedby="ph"') + '<div class="hint" id="ph" style="margin:-8px 0 14px">Tối thiểu 6 ký tự, gồm cả chữ và số.</div>' + field("p2", "Nhập lại mật khẩu", "password", 'autocomplete="new-password"') + '<button class="btn" style="width:100%" type="submit">Tạo tài khoản</button></form><p style="margin-top:16px">Đã có tài khoản? <a href="#/login' + (query.next ? "?next=" + encodeURIComponent(query.next) : "") + '">Đăng nhập</a></p>');
-    },
-    mount(root, { app, svc, query }) {
-      const f = root.querySelector("#f"); if (!f) return;
-      f.onsubmit = (e) => { e.preventDefault(); [f.n, f.e, f.p, f.p2].forEach((i) => UI.setErr(i, ""));
-        if (f.p.value !== f.p2.value) return UI.setErr(f.p2, "Mật khẩu nhập lại không khớp"), f.p2.focus();
-        try { svc.register({ name: f.n.value, email: f.e.value, password: f.p.value }); svc.login(f.e.value, f.p.value); app.save(); app.setSession(); UI.toast("Tạo tài khoản thành công"); app.go(nextUrl(query) || "account"); }
-        catch (x) { const map = { BAD_NAME: f.n, BAD_EMAIL: f.e, EMAIL_EXISTS: f.e, BAD_PASSWORD: f.p }; if (map[x.code]) { UI.setErr(map[x.code], x.message); map[x.code].focus(); } else formErr(f, x.message); } };
-    }
-  };
-  App.pages.forgot = {
-    title: "Quên mật khẩu",
-    render() { return authShell("Quên mật khẩu", "Nhập email đã đăng ký để nhận mã đặt lại mật khẩu.", '<form id="f" novalidate>' + field("e", "Email", "email", 'autocomplete="email"') + '<button class="btn" style="width:100%" type="submit">Gửi mã đặt lại</button></form><div id="out" aria-live="polite"></div><p style="margin-top:16px"><a href="#/login">‹ Quay lại đăng nhập</a></p>'); },
-    mount(root, { svc, app }) {
-      const f = root.querySelector("#f"); f.onsubmit = (e) => { e.preventDefault(); UI.setErr(f.e, "");
-        try { const tok = svc.requestReset(f.e.value); app.save();
-          root.querySelector("#out").innerHTML = UI.alertBox("ok", "Nếu email tồn tại, mã đặt lại đã được tạo (hiệu lực 15 phút).") + (tok ? '<div class="alert warn"><div><b>Chế độ demo:</b> hệ thống không gửi email thật, nên mã được hiển thị tại đây: <b class="tk-code">' + tok + '</b></div></div><a class="btn acc" href="#/reset?token=' + tok + '">Đặt lại mật khẩu</a>' : ""); }
-        catch (x) { UI.setErr(f.e, x.message); f.e.focus(); } };
-    }
-  };
-  App.pages.reset = {
-    title: "Đặt lại mật khẩu",
-    render({ query }) { return authShell("Đặt lại mật khẩu", "Nhập mã đặt lại và mật khẩu mới.", '<form id="f" novalidate>' + field("t", "Mã đặt lại", "text", 'autocomplete="off" value="' + esc(query.token || "") + '" style="text-transform:uppercase"') + field("p", "Mật khẩu mới", "password", 'autocomplete="new-password"') + '<div class="hint" style="margin:-8px 0 14px">Tối thiểu 6 ký tự, gồm cả chữ và số.</div><button class="btn" style="width:100%" type="submit">Đổi mật khẩu</button></form>'); },
-    mount(root, { svc, app }) {
-      const f = root.querySelector("#f"); f.onsubmit = (e) => { e.preventDefault(); UI.setErr(f.t, ""); UI.setErr(f.p, "");
-        try { svc.resetPassword(f.t.value, f.p.value); app.save(); UI.toast("Đã đổi mật khẩu, vui lòng đăng nhập"); app.go("login"); }
-        catch (x) { const el = x.code === "BAD_TOKEN" ? f.t : f.p; UI.setErr(el, x.message); el.focus(); } };
-    }
-  };
-
-  /* ---------- Bảng điều khiển hành khách ---------- */
-  const TABS = [["", "Tổng quan"], ["tickets", "Vé của tôi"], ["orders", "Lịch sử đặt vé"], ["payments", "Thanh toán"], ["profile", "Hồ sơ & cài đặt"]];
   App.pages.account = {
     title: (c) => (TABS.find((t) => t[0] === (c.parts[1] || "")) || TABS[0])[1],
     render(ctx) {
-      const tab = ctx.parts[1] || "", { svc, user } = ctx, tk = svc.myTickets();
+      const tab = ctx.parts[1] || "", { svc, user } = ctx, tk = svc.myTickets(), od = svc.myOrders();
       const side = '<nav class="side" aria-label="Tài khoản">' + TABS.map(([k, t]) => '<a href="#/account' + (k ? "/" + k : "") + '"' + (k === tab ? ' aria-current="page"' : "") + ">" + t + "</a>").join("") + "<hr>" + (user.role === "admin" ? '<a href="#/admin">Quản trị hệ thống</a>' : "") + "</nav>";
       let body = "";
       if (tab === "") {
-        const up = tk.filter((t) => t.status === "ACTIVE").sort((a, b) => a.travelDate - b.travelDate), spent = svc.myTransactions().filter((t) => t.status === "SUCCESS" || t.status === "REFUNDED").reduce((a, t) => a + t.amount, 0);
-        body = '<h2>Xin chào, ' + esc(user.name) + '</h2><div class="grid g3"><div class="stat"><small>Vé đang hiệu lực</small><b>' + up.length + '</b></div><div class="stat"><small>Tổng số vé</small><b>' + tk.length + '</b></div><div class="stat"><small>Đã chi (sau hoàn tiền)</small><b>' + fmt(spent) + '</b></div></div><div class="card" style="margin-top:18px"><div class="row between"><h3 style="margin:0">Hành trình sắp tới</h3><a class="btn acc sm" href="#/booking">Mua vé mới</a></div><div class="stack" style="margin-top:14px">' + (up.length ? up.slice(0, 3).map((t) => TicketCard.html(t)).join("") : UI.empty("Chưa có hành trình nào sắp tới", "Mua vé để bắt đầu chuyến đi tiếp theo của bạn.", '<a class="btn" href="#/booking">Mua vé</a>')) + "</div></div>";
-      } else if (tab === "tickets") body = '<h2>Vé của tôi</h2><div id="tt"></div>';
-      else if (tab === "orders") body = '<h2>Lịch sử đặt vé</h2><div id="tt"></div>';
-      else if (tab === "payments") body = '<h2>Lịch sử thanh toán</h2><p class="mut">Mọi giao dịch ở bản demo đều là mô phỏng.</p><div id="tt"></div>';
-      else if (tab === "profile") body = '<h2>Hồ sơ & cài đặt</h2><div class="card"><h3>Thông tin cá nhân</h3><form id="pf" novalidate style="max-width:420px">' + field("n", "Họ tên", "text", 'value="' + esc(user.name) + '" maxlength="80"') + field("em", "Email", "email", 'value="' + esc(user.email) + '" disabled') + field("ph", "Số điện thoại", "tel", 'value="' + esc(user.phone) + '" placeholder="09xx xxx xxx" autocomplete="tel"') + '<button class="btn" type="submit">Lưu thay đổi</button></form></div><div class="card"><h3>Đổi mật khẩu</h3><form id="pw" novalidate style="max-width:420px">' + field("o", "Mật khẩu hiện tại", "password", 'autocomplete="current-password"') + field("n1", "Mật khẩu mới", "password", 'autocomplete="new-password"') + '<button class="btn" type="submit">Đổi mật khẩu</button></form></div><div class="card"><h3>Phiên đăng nhập</h3><p class="mut">Đăng xuất khỏi thiết bị này.</p><button class="btn danger" id="lo2">Đăng xuất</button></div>';
+        const up = tk.filter((t) => t.status === "ACTIVE").sort((a, b) => a.travelDate - b.travelDate), wait = od.filter((o) => o.bookingStatus === "PENDING_PAYMENT"), spent = svc.myTransactions().filter((t) => t.status === "SUCCESS" || t.kind === "REFUND").reduce((a, t) => a + t.amount, 0);
+        body = '<h2>Xin chào, ' + esc(user.name) + "</h2>" + (user.isVerified ? "" : UI.alertBox("warn", "Tài khoản của bạn chưa được xác minh.")) +
+          (wait.length ? UI.alertBox("warn", "Bạn có " + wait.length + " đơn đang chờ thanh toán.") + '<div class="stack" style="margin-bottom:14px">' + wait.map((o) => '<div class="card row between"><div><b>' + esc(o.bookRef) + "</b> · " + esc(o.from) + " → " + esc(o.to) + ' · <b>' + fmt(o.total) + '</b><div class="mut">Hết hạn lúc ' + UI.fmtDateTime(o.expiresAt) + '</div></div><a class="btn acc sm" href="#/pay/' + o.id + '">Thanh toán ngay</a></div>').join("") + "</div>" : "") +
+          '<div class="grid g3"><div class="stat"><small>Vé đang hiệu lực</small><b>' + up.length + '</b></div><div class="stat"><small>Số đặt chỗ</small><b>' + od.length + '</b></div><div class="stat"><small>Đã chi (sau hoàn tiền)</small><b>' + fmt(spent) + '</b></div></div><div class="card" style="margin-top:18px"><div class="row between"><h3 style="margin:0">Hành trình sắp tới</h3><a class="btn acc sm" href="#/booking">Mua vé mới</a></div><div class="stack" style="margin-top:14px">' + (up.length ? up.slice(0, 3).map((t) => TicketCard.html(t)).join("") : UI.empty("Chưa có hành trình nào sắp tới", "Mua vé để bắt đầu chuyến đi tiếp theo của bạn.", '<a class="btn" href="#/booking">Mua vé</a>')) + "</div></div>";
+      } else if (tab === "bookings") body = '<h2>Đặt chỗ của tôi</h2><div id="tt"></div>';
+      else if (tab === "tickets") body = '<h2>Ví vé</h2><div id="tt"></div>';
+      else if (tab === "payments") body = '<h2>Lịch sử thanh toán</h2><div id="tt"></div>';
+      else if (tab === "passengers") body = '<h2>Hành khách đã lưu</h2><p class="mut">Lưu thông tin người đi cùng để điền nhanh khi đặt vé. Tối đa 20 người.</p><div id="tt"></div><div class="card" style="margin-top:14px"><h3 id="pth">Thêm hành khách</h3><form id="pp" novalidate class="grid g3" style="align-items:end"><input type="hidden" id="pid">' + field("pn", "Họ tên", "text", 'maxlength="80"') + field("pd", "Ngày sinh", "date") + field("pr", "Quan hệ", "text", 'placeholder="Con, vợ/chồng, bạn…" maxlength="30"') + '<div class="row"><button class="btn" type="submit">Lưu hành khách</button><button class="btn ghost" type="button" id="pcl" hidden>Hủy sửa</button></div></form></div>';
+      else if (tab === "profile") body = '<h2>Thông tin cá nhân</h2><div class="card"><div class="row" style="gap:10px;margin-bottom:10px"><span>Trạng thái xác minh:</span>' + (user.verified.email ? '<span class="badge ok">Email đã xác minh</span>' : '<span class="badge PENDING">Email chưa xác minh</span>') + (user.phone ? (user.verified.phone ? '<span class="badge ok">SĐT đã xác minh</span>' : '<span class="badge PENDING">SĐT chưa xác minh</span>') : "") + '</div><form id="pf" novalidate class="grid g2">' + field("n", "Họ tên", "text", 'value="' + esc(user.name) + '" maxlength="80"') + field("un", "Tên đăng nhập", "text", 'value="' + esc(user.username) + '" disabled') + field("em", "Email", "email", 'value="' + esc(user.email) + '" disabled') + field("ph", "Số điện thoại", "tel", 'value="' + esc(user.phone) + '" placeholder="09xx xxx xxx" autocomplete="tel"') + field("dob", "Ngày sinh", "date", 'value="' + esc(user.dob) + '"') +
+        '<div class="field"><label for="gd">Giới tính</label><select class="input" id="gd"><option value="">Không nêu</option><option value="male"' + (user.gender === "male" ? " selected" : "") + '>Nam</option><option value="female"' + (user.gender === "female" ? " selected" : "") + '>Nữ</option><option value="other"' + (user.gender === "other" ? " selected" : "") + '>Khác</option></select></div>' +
+        '<div class="field"><label for="it">Loại giấy tờ</label><select class="input" id="it">' + [["CCCD", "CCCD"], ["CMND", "CMND"], ["PASSPORT", "Hộ chiếu"]].map(([k, l]) => '<option value="' + k + '"' + ((user.idType || "CCCD") === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select></div>" + field("in", "Số giấy tờ", "text", 'value="' + esc(user.idNumber) + '" autocomplete="off"') + '<div style="grid-column:1/-1"><button class="btn" type="submit">Lưu thay đổi</button></div></form></div>';
+      else if (tab === "security") body = '<h2>Bảo mật</h2><div class="card"><h3>Đổi mật khẩu</h3><form id="pw" novalidate style="max-width:420px">' + field("o", "Mật khẩu hiện tại", "password", 'autocomplete="current-password"') + field("n1", "Mật khẩu mới", "password", 'autocomplete="new-password"') + '<div data-pwhelp style="margin:-8px 0 14px"></div><button class="btn" type="submit">Đổi mật khẩu</button></form></div><div class="card"><h3>Phiên đăng nhập</h3><p class="mut">Đăng xuất khỏi thiết bị này.</p><button class="btn danger" id="lo2">Đăng xuất</button></div>';
       else body = UI.empty("Không tìm thấy mục này", "", '<a class="btn" href="#/account">Về tổng quan</a>');
       return '<div class="pagehead"><div class="wrap"><h1>Tài khoản của tôi</h1><p>' + esc(user.email) + '</p></div></div><div class="wrap page"><div class="dash">' + side + "<div>" + body + "</div></div></div>";
     },
@@ -77,22 +38,56 @@
       const { svc, app } = ctx, tab = ctx.parts[1] || "", tt = root.querySelector("#tt");
       if (tab === "tickets") {
         const cancelFn = async (code) => { const t = svc.myTicket(code);
-          if (!(await UI.confirmDialog({ title: "Hủy vé " + code + "?", body: "<p>" + (t.price ? "Số tiền " + fmt(t.price) + " được hoàn (mô phỏng)." : "Vé miễn phí.") + " Không thể hoàn tác.</p>", ok: "Hủy vé", cancel: "Giữ vé", danger: true }))) return;
+          if (!(await UI.confirmDialog({ title: "Hủy vé " + code + "?", body: "<p>" + (t.status === "PENDING" ? "Toàn bộ đơn chờ thanh toán này sẽ bị hủy." : t.price ? "Một yêu cầu hoàn tiền " + fmt(t.price) + " sẽ được tạo và chờ xử lý." : "Vé miễn phí.") + " Không thể hoàn tác.</p>", ok: "Hủy vé", cancel: "Giữ vé", danger: true }))) return;
           try { svc.cancel(code); app.save(); UI.toast("Đã hủy vé " + code); } catch (e) { UI.toast(e.message, "err"); } app.rerender(); };
-        UI.dataTable(tt, { rows: svc.myTickets(), cols: [{ key: "code", label: "Mã vé", sort: true, render: (r) => '<a href="#/ticket/' + r.code + '"><b class="num">' + r.code + "</b></a>" }, { label: "Hành trình", value: (r) => r.from + " → " + r.to, render: (r) => esc(r.from) + " → " + esc(r.to) }, { key: "travelDate", label: "Ngày đi", sort: true, render: (r) => UI.fmtDate(r.travelDate) }, { label: "Loại", value: (r) => (r.type === "DAY" ? "Vé ngày" : "Vé lượt") }, { key: "price", label: "Giá", sort: true, render: (r) => fmt(r.price), cls: "num" }, { key: "status", label: "Trạng thái", render: (r) => UI.badge(r.status) }, { label: "", noCsv: true, render: (r) => '<a class="btn ghost sm" href="#/ticket/' + r.code + '">Xem</a> ' + (r.status === "ACTIVE" ? '<button class="btn danger sm" data-act="cancel" data-id="' + r.code + '">Hủy</button>' : "") }],
-          search: ["code", "from", "to", "passengerName"], filters: [{ label: "Trạng thái", get: (r) => r.status, options: Object.entries(UI.LABELS).slice(0, 4) }], pageSize: 8, empty: "Bạn chưa có vé nào.", actions: (a, id) => a === "cancel" && cancelFn(id) });
-      } else if (tab === "orders") {
-        UI.dataTable(tt, { rows: svc.myOrders(), cols: [{ key: "id", label: "Đơn", sort: true, render: (r) => "#" + r.id }, { key: "createdAt", label: "Ngày đặt", sort: true, render: (r) => UI.fmtDateTime(r.createdAt) }, { key: "ticketCount", label: "Số vé", sort: true, cls: "num" }, { key: "total", label: "Tổng tiền", sort: true, cls: "num", render: (r) => fmt(r.total) }, { key: "bookingStatus", label: "Đặt vé", render: (r) => UI.badge(r.bookingStatus) }, { key: "paymentStatus", label: "Thanh toán", render: (r) => UI.badge(r.paymentStatus) }, { key: "ref", label: "Mã giao dịch" }],
-          search: ["ref", (r) => "#" + r.id], pageSize: 8, empty: "Chưa có đơn hàng nào." });
+        UI.dataTable(tt, { sorts: [["Ngày đi: gần nhất", "travelDate", 1], ["Ngày đi: xa nhất", "travelDate", -1], ["Giá: cao → thấp", "price", -1]], rows: svc.myTickets(), cols: [{ key: "code", label: "Mã vé", sort: true, render: (r) => '<a href="#/ticket/' + r.code + '"><b class="num">' + r.code + "</b></a>" }, { label: "Hành trình", value: (r) => r.from + " → " + r.to, render: (r) => esc(r.from) + " → " + esc(r.to) }, { key: "travelDate", label: "Ngày đi", sort: true, render: (r) => UI.fmtDate(r.travelDate) }, { label: "Loại", value: (r) => (r.type === "DAY" ? "Vé ngày" : "Vé lượt") }, { key: "price", label: "Giá", sort: true, render: (r) => fmt(r.price), cls: "num" }, { key: "status", label: "Trạng thái", render: (r) => UI.badge(r.status) }, { label: "", noCsv: true, render: (r) => '<a class="btn ghost sm" href="#/ticket/' + r.code + '">' + (r.qr ? "Xem QR" : "Xem") + "</a> " + (r.status === "ACTIVE" || r.status === "PENDING" ? '<button class="btn danger sm" data-act="cancel" data-id="' + r.code + '">Hủy</button>' : "") }],
+          search: ["code", "from", "to", "passengerName"], filters: [{ label: "Trạng thái", get: (r) => r.status, options: Object.entries(UI.LABELS).slice(0, 5) }], pageSize: 8, empty: "Bạn chưa có vé nào.", actions: (a, id) => a === "cancel" && cancelFn(id) });
+      } else if (tab === "bookings") {
+        UI.dataTable(tt, { sorts: [["Mới nhất", "createdAt", -1], ["Cũ nhất", "createdAt", 1], ["Tổng tiền: cao → thấp", "total", -1]], rows: svc.myOrders(), cols: [{ key: "bookRef", label: "Mã đặt chỗ", sort: true, render: (r) => '<a href="#/order/' + r.id + '"><b class="num">' + esc(r.bookRef) + "</b></a>" }, { label: "Hành trình", value: (r) => r.from + " → " + r.to, render: (r) => esc(r.from) + " → " + esc(r.to) + (r.returnDate ? " ⇄" : "") }, { key: "createdAt", label: "Ngày đặt", sort: true, render: (r) => UI.fmtDateTime(r.createdAt) }, { key: "ticketCount", label: "Số vé", sort: true, cls: "num" }, { key: "total", label: "Tổng tiền", sort: true, cls: "num", render: (r) => fmt(r.total) }, { key: "bookingStatus", label: "Đặt chỗ", render: (r) => bk(r.bookingStatus), value: (r) => BK[r.bookingStatus] }, { key: "paymentStatus", label: "Thanh toán", render: (r) => ps(r.paymentStatus), value: (r) => PS[r.paymentStatus] },
+          { label: "", noCsv: true, render: (r) => (r.bookingStatus === "PENDING_PAYMENT" ? '<a class="btn acc sm" href="#/pay/' + r.id + '">Thanh toán</a> ' : "") + '<a class="btn ghost sm" href="#/order/' + r.id + '">Chi tiết</a>' }],
+          search: ["bookRef", (r) => "#" + r.id], filters: [UI.timeFilter("createdAt"), { label: "Trạng thái", get: (r) => r.bookingStatus, options: Object.entries(BK) }], pageSize: 8, empty: "Chưa có đặt chỗ nào." });
       } else if (tab === "payments") {
-        UI.dataTable(tt, { rows: svc.myTransactions(), cols: [{ key: "ref", label: "Mã giao dịch", sort: true }, { key: "createdAt", label: "Thời gian", sort: true, render: (r) => UI.fmtDateTime(r.createdAt) }, { key: "amount", label: "Số tiền", sort: true, cls: "num", render: (r) => fmt(r.amount) }, { label: "Phương thức", value: (r) => C.PAY_METHODS[r.method] || r.method }, { key: "status", label: "Trạng thái", render: (r) => UI.badge(r.status) }, { key: "note", label: "Ghi chú" }],
-          search: ["ref", "note"], filters: [{ label: "Trạng thái", get: (r) => r.status, options: [["SUCCESS", "Thành công"], ["FAILED", "Thất bại"], ["REFUNDED", "Hoàn tiền"], ["FREE", "Miễn phí"]] }], pageSize: 8, empty: "Chưa có giao dịch nào.", csv: "giao-dich.csv" });
+        UI.dataTable(tt, { sorts: [["Mới nhất", "createdAt", -1], ["Cũ nhất", "createdAt", 1], ["Số tiền: cao → thấp", "amount", -1]], rows: svc.myTransactions(), cols: [{ key: "ref", label: "Mã giao dịch", sort: true }, { key: "createdAt", label: "Thời gian", sort: true, render: (r) => UI.fmtDateTime(r.createdAt) }, { key: "amount", label: "Số tiền", sort: true, cls: "num", render: (r) => fmt(r.amount) }, { label: "Phương thức", value: (r) => C.PAY_METHODS[r.method] || r.method || "—" }, { key: "status", label: "Trạng thái", render: (r) => ps(r.status), value: (r) => PS[r.status] }, { key: "note", label: "Ghi chú" }],
+          search: ["ref", "note"], filters: [UI.timeFilter("createdAt"), { label: "Trạng thái", get: Parts.psGroup, options: Parts.PS_OPTIONS }], pageSize: 8, empty: "Chưa có giao dịch nào.", csv: "giao-dich.csv" });
+      } else if (tab === "passengers") {
+        const pf = root.querySelector("#pp"), reset = () => { pf.reset(); pf.pid.value = ""; root.querySelector("#pth").textContent = "Thêm hành khách"; root.querySelector("#pcl").hidden = true; };
+        UI.dataTable(tt, { rows: svc.savedPassengers(), cols: [{ key: "name", label: "Họ tên", sort: true }, { key: "dob", label: "Ngày sinh", render: (r) => UI.fmtDate(UI.parseIso(r.dob)) }, { label: "Tuổi", value: (r) => C.ageOn(r.dob, new Date()), cls: "num" }, { key: "relation", label: "Quan hệ" }, { label: "", noCsv: true, render: (r) => '<button class="btn ghost sm" data-act="edit" data-id="' + r.id + '">Sửa</button> <button class="btn danger sm" data-act="del" data-id="' + r.id + '">Xóa</button>' }], pageSize: 10, empty: "Chưa lưu hành khách nào.",
+          actions: async (a, id) => { const p = svc.savedPassengers().find((x) => x.id === Number(id)); if (!p) return;
+            if (a === "edit") { pf.pid.value = p.id; pf.pn.value = p.name; pf.pd.value = p.dob; pf.pr.value = p.relation; root.querySelector("#pth").textContent = "Sửa hành khách"; root.querySelector("#pcl").hidden = false; pf.pn.focus(); }
+            else if (await UI.confirmDialog({ title: "Xóa " + p.name + "?", body: "<p>Hành khách sẽ bị xóa khỏi danh sách đã lưu.</p>", ok: "Xóa", cancel: "Giữ lại", danger: true })) { svc.removeSavedPassenger(p.id); app.save(); UI.toast("Đã xóa"); app.rerender(); } } });
+        root.querySelector("#pcl").onclick = reset;
+        pf.onsubmit = (e) => { e.preventDefault(); [pf.pn, pf.pd].forEach((i) => UI.setErr(i, ""));
+          try { svc.saveSavedPassenger({ id: pf.pid.value ? Number(pf.pid.value) : undefined, name: pf.pn.value, dob: pf.pd.value, relation: pf.pr.value }); app.save(); UI.toast("Đã lưu hành khách"); app.rerender(); } catch (x) { const el = x.code === "BAD_DOB" ? pf.pd : pf.pn; UI.setErr(el, x.message); el.focus(); } };
       } else if (tab === "profile") {
-        const pf = root.querySelector("#pf"), pw = root.querySelector("#pw");
-        pf.onsubmit = (e) => { e.preventDefault(); UI.setErr(pf.n, ""); UI.setErr(pf.ph, ""); try { svc.updateProfile({ name: pf.n.value, phone: pf.ph.value }); app.save(); UI.toast("Đã lưu thông tin"); app.rerender(); } catch (x) { const el = x.code === "BAD_PHONE" ? pf.ph : pf.n; UI.setErr(el, x.message); el.focus(); } };
-        pw.onsubmit = (e) => { e.preventDefault(); UI.setErr(pw.o, ""); UI.setErr(pw.n1, ""); try { svc.changePassword(pw.o.value, pw.n1.value); app.save(); pw.reset(); UI.toast("Đã đổi mật khẩu"); } catch (x) { const el = x.code === "BAD_LOGIN" ? pw.o : pw.n1; UI.setErr(el, x.message); el.focus(); } };
+        const pf = root.querySelector("#pf");
+        pf.onsubmit = (e) => { e.preventDefault(); ["n", "ph", "dob", "in"].forEach((k) => UI.setErr(pf[k], ""));
+          try { svc.updateProfile({ name: pf.n.value, phone: pf.ph.value, dob: pf.dob.value, gender: pf.gd.value, idType: pf.it.value, idNumber: pf.in.value }); app.save(); UI.toast("Đã lưu thông tin"); app.rerender(); }
+          catch (x) { const el = { BAD_PHONE: pf.ph, PHONE_EXISTS: pf.ph, BAD_DOB: pf.dob, BAD_ID: pf.in }[x.code] || pf.n; UI.setErr(el, x.message); el.focus(); } };
+      } else if (tab === "security") {
+        const pw = root.querySelector("#pw"); Parts.pwMeter(root, pw.n1, svc.policy());
+        pw.onsubmit = (e) => { e.preventDefault(); UI.setErr(pw.o, ""); UI.setErr(pw.n1, ""); try { svc.changePassword(pw.o.value, pw.n1.value); app.save(); pw.reset(); UI.toast("Đã đổi mật khẩu"); app.rerender(); } catch (x) { const el = x.code === "BAD_LOGIN" ? pw.o : pw.n1; UI.setErr(el, x.message); el.focus(); } };
         root.querySelector("#lo2").onclick = () => { svc.logout(); app.setSession(); app.draft = null; UI.toast("Đã đăng xuất"); app.go(""); app.rerender(); };
       }
+    }
+  };
+
+  /* ---------- Chi tiết đơn đặt chỗ ---------- */
+  App.pages.order = {
+    title: (c) => "Đặt chỗ",
+    render({ parts, svc }) {
+      let o; try { o = svc.myOrder(parts[1]); } catch (e) { return '<div class="wrap page">' + UI.empty("Không xem được đơn", e.message, '<a class="btn" href="#/account/bookings">Về Đặt chỗ</a>') + "</div>"; }
+      const done = o.bookingStatus === "CONFIRMED", pay = o.payments.slice().reverse();
+      const banner = done ? UI.alertBox("ok", "Thanh toán thành công. Vé điện tử của bạn đã có hiệu lực.") : o.bookingStatus === "PENDING_PAYMENT" ? UI.alertBox("warn", "Đơn đang chờ thanh toán – hết hạn lúc " + UI.fmtDateTime(o.expiresAt) + ". Vé chỉ có hiệu lực sau khi thanh toán thành công.") : o.bookingStatus === "EXPIRED" ? UI.alertBox("err", "Đơn đã hết hạn thanh toán, vé không được phát hành.") : o.bookingStatus === "CANCELLED" ? UI.alertBox("info", "Đơn đã hủy.") : o.bookingStatus.startsWith("REFUND") ? UI.alertBox("info", BK[o.bookingStatus] + ".") : "";
+      return '<div class="pagehead no-print"><div class="wrap"><a href="#/account/bookings" class="mut">‹ Đặt chỗ của tôi</a><h1>Mã đặt chỗ ' + esc(o.bookRef) + '</h1></div></div><div class="wrap page"><div class="print-only">Hanoi Metro – Xác nhận đặt chỗ ' + esc(o.bookRef) + "</div>" + banner +
+        '<div class="layout"><div><div class="stack">' + o.tickets.map((t) => TicketCard.html(t)).join("") + '</div></div><aside class="aside"><div class="card"><h3>Thông tin đặt chỗ</h3><dl class="kv"><dt>Mã đặt chỗ</dt><dd><b>' + esc(o.bookRef) + "</b></dd><dt>Hành trình</dt><dd>" + esc(o.from) + " → " + esc(o.to) + (o.returnDate ? " (khứ hồi)" : "") + "</dd><dt>Ngày đi</dt><dd>" + UI.fmtDate(o.travelDate) + (o.outTime ? " · " + o.outTime : "") + "</dd>" + (o.returnDate ? "<dt>Ngày về</dt><dd>" + UI.fmtDate(o.returnDate) + (o.retTime ? " · " + o.retTime : "") + "</dd>" : "") + "<dt>Đặt chỗ</dt><dd>" + bk(o.bookingStatus) + "</dd><dt>Thanh toán</dt><dd>" + ps(o.paymentStatus) + "</dd><dt>Tổng tiền</dt><dd><b>" + fmt(o.total) + "</b></dd><dt>Liên hệ</dt><dd>" + esc(o.contact.name || "—") + "<br>" + esc(o.contact.phone || "") + " " + esc(o.contact.email || "") + "</dd></dl>" +
+        '<div class="stack no-print" style="margin-top:12px">' + (o.bookingStatus === "PENDING_PAYMENT" ? '<a class="btn acc" href="#/pay/' + o.id + '">Thanh toán ngay</a><button class="btn danger" id="cb">Hủy đơn</button>' : "") + (done ? '<button class="btn" id="pr">In xác nhận & vé</button>' : "") + "</div></div>" +
+        (pay.length ? '<div class="card"><h3>Giao dịch thanh toán</h3>' + pay.map((p) => '<div class="sum-row"><span>' + esc(p.methodName) + '<div class="mut">' + UI.fmtDateTime(p.createdAt) + " · " + esc(p.ref) + "</div></span><span>" + ps(p.status) + "</span></div>").join("") + "</div>" : "") +
+        (o.refunds.length ? '<div class="card"><h3>Hoàn tiền</h3>' + o.refunds.map((r) => '<div class="sum-row"><span>Vé ' + esc(r.ticketCode) + '<div class="mut">' + esc(r.ref) + "</div></span><span>" + fmt(r.amount) + " · " + ({ REQUESTED: "Chờ xử lý", REFUNDED: "Đã hoàn", REJECTED: "Bị từ chối" }[r.status]) + "</span></div>" + (r.status === "REJECTED" ? '<div class="alert err" style="margin:4px 0 10px"><div><b>Lý do từ chối hoàn tiền:</b> ' + esc(r.rejectReason || "Yêu cầu không đáp ứng điều kiện hoàn tiền.") + " Cần hỗ trợ, vui lòng gọi " + MetroData.HOTLINE + ".</div></div>" : "")).join("") + "</div>" : "") + "</aside></div></div>";
+    },
+    mount(root, ctx) {
+      const pr = root.querySelector("#pr"); if (pr) pr.onclick = () => Parts.print();
+      const cb = root.querySelector("#cb"); if (cb) cb.onclick = async () => { if (!(await UI.confirmDialog({ title: "Hủy đơn đặt chỗ?", body: "<p>Đơn chưa thanh toán sẽ bị hủy và các vé chờ sẽ không được phát hành.</p>", ok: "Hủy đơn", cancel: "Giữ đơn", danger: true }))) return;
+        try { ctx.svc.cancelBooking(ctx.parts[1]); ctx.app.save(); UI.toast("Đã hủy đơn"); } catch (e) { UI.toast(e.message, "err"); } ctx.app.rerender(); };
     }
   };
 })();

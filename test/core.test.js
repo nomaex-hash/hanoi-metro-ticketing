@@ -3,7 +3,7 @@ const C = require("../src/core.js");
 const NOW = new Date(2026, 11, 15, 10, 0); // 15/12/2026 10:00
 const D = (n) => new Date(2026, 11, 15 + n, 9, 0);
 const base = { lineId: "2A", from: "Cát Linh", to: "La Thành", type: "SINGLE", age: 30 };
-function svc() { const s = new C.MetroService(null, prng(7)); s.register({ name: "An", email: "an@x.vn", password: "abc123" }); s.login("an@x.vn", "abc123"); return s; }
+function svc() { const s = new C.MetroService(null, prng(7)); s.register({ name: "An", email: "an@x.vn", password: "Abc12345" }); s.login("an@x.vn", "Abc12345"); return s; }
 function prng(a) { return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
 const thrown = (fn, code) => assert.throws(fn, (e) => e instanceof C.MetroError && e.code === code);
 
@@ -54,29 +54,29 @@ test("TC39-TC44 Giờ vận hành", () => {
 });
 test("TC45-TC52 Tài khoản", () => {
   const s = new C.MetroService();
-  assert.equal(s.register({ name: "Bình", email: "Binh@Mail.com", password: "pass12" }).email, "binh@mail.com");
-  thrown(() => s.register({ name: "B", email: "binh@mail.com", password: "pass12" }), "EMAIL_EXISTS");
-  thrown(() => s.register({ name: "", email: "a@b.vn", password: "pass12" }), "BAD_NAME");
-  thrown(() => s.register({ name: "C", email: "abc", password: "pass12" }), "BAD_EMAIL");
+  assert.equal(s.register({ name: "Bình", email: "Binh@Mail.com", password: "Pass1234" }).email, "binh@mail.com");
+  thrown(() => s.register({ name: "B", email: "binh@mail.com", password: "Pass1234" }), "EMAIL_EXISTS");
+  thrown(() => s.register({ name: "", email: "a@b.vn", password: "Pass1234" }), "BAD_NAME");
+  thrown(() => s.register({ name: "C", email: "abc", password: "Pass1234" }), "BAD_EMAIL");
   thrown(() => s.register({ name: "C", email: "c@b.vn", password: "12345" }), "BAD_PASSWORD");
   thrown(() => s.register({ name: "C", email: "c@b.vn", password: "abcdef" }), "BAD_PASSWORD");
-  assert.equal(s.login("BINH@mail.com", "pass12").name, "Bình");
-  thrown(() => s.login("binh@mail.com", "sai123"), "BAD_LOGIN");
-  thrown(() => s.login("none@mail.com", "pass12"), "BAD_LOGIN");
+  assert.equal(s.login("BINH@mail.com", "Pass1234").name, "Bình");
+  thrown(() => s.login("binh@mail.com", "Sai12345"), "BAD_LOGIN");
+  thrown(() => s.login("none@mail.com", "Pass1234"), "BAD_LOGIN");
 });
 test("TC53-TC60 Đặt vé", () => {
-  const s = new C.MetroService(null, prng(3)); s.register({ name: "A", email: "a@a.vn", password: "abc123" });
+  const s = new C.MetroService(null, prng(3)); s.register({ name: "A", email: "a@a.vn", password: "Abc12345" });
   thrown(() => s.purchase({ ...base, qty: 1, travelDate: D(0) }, NOW), "NOT_LOGGED_IN");
-  s.login("a@a.vn", "abc123");
+  s.login("a@a.vn", "Abc12345");
   const r = s.purchase({ ...base, qty: 2, travelDate: D(1) }, NOW);
   assert.equal(r.total, 16000); assert.equal(r.tickets.length, 2);
   assert.match(r.tickets[0].code, C.CODE_RE); assert.notEqual(r.tickets[0].code, r.tickets[1].code);
   assert.equal(r.tickets[0].status, "ACTIVE");
   thrown(() => s.purchase({ ...base, qty: 1 }, NOW), "DATE_REQUIRED");
   thrown(() => s.purchase({ ...base, qty: 1, travelDate: D(-1) }, NOW), "DATE_PAST");
-  const before = s.s.tickets.length;
+  const before = s.s.tickets.filter(t => t.status === "ACTIVE").length;
   thrown(() => s.purchase({ ...base, qty: 1, travelDate: D(0) }, NOW, { ok: false }), "PAYMENT_FAILED");
-  assert.equal(s.s.tickets.length, before, "thanh toán lỗi không được phát hành vé");
+  assert.equal(s.s.tickets.filter(t => t.status === "ACTIVE").length, before, "thanh toán lỗi không được phát hành vé hợp lệ");
   const free = s.purchase({ ...base, qty: 1, age: 4, travelDate: D(0) }, NOW, { ok: false });
   assert.equal(free.total, 0, "vé miễn phí không cần thanh toán");
 });
@@ -87,7 +87,7 @@ test("TC61-TC68 Hủy vé", () => {
   thrown(() => s.cancel("HNM-XXXXXX", NOW), "TICKET_NOT_FOUND");
   const [u] = s.purchase({ ...base, qty: 1, travelDate: D(0) }, NOW).tickets;
   thrown(() => s.cancel(u.code, D(1)), "NOT_CANCELLABLE");
-  s.register({ name: "B", email: "b@b.vn", password: "abc123" }); s.login("b@b.vn", "abc123");
+  s.register({ name: "B", email: "b@b.vn", password: "Abc12345" }); s.login("b@b.vn", "Abc12345");
   thrown(() => s.cancel(u.code, NOW), "FORBIDDEN");
 });
 test("TC69-TC78 Soát vé", () => {
