@@ -3,15 +3,13 @@ services:
   - type: web
     name: hanoi-metro-ticketing
     runtime: node
-    plan: starter            # ổ đĩa bền vững (disk) chỉ có từ gói trả phí; gói free mất dữ liệu mỗi lần khởi động lại
+    plan: free               # gói free: không có ổ đĩa bền vững nên dữ liệu SQLite mất khi khởi động lại; muốn giữ dữ liệu: plan: starter + thêm khối disk (mountPath /var/data) và DB_FILE=/var/data/metro.db
     buildCommand: echo "Không cần build"
     startCommand: node server/index.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: 22
-      - key: DB_FILE
-        value: /var/data/metro.db
       - key: TRUST_PROXY
         value: "1"
       - key: DEV_OUTBOX
@@ -20,7 +18,3 @@ services:
         value: "1"
       - key: ADMIN_PASSWORD  # Render tự sinh; xem trong Dashboard -> Environment (chỉ có tác dụng ở lần chạy đầu)
         generateValue: true
-    disk:
-      name: metro-data
-      mountPath: /var/data
-      sizeGB: 1
