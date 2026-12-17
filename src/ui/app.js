@@ -10,7 +10,8 @@
   if (!remote) { MetroCore.seedAccounts(svc); MetroCore.seedSampleData(svc); MetroCore.seedSampleExtra(svc); MetroCore.seedSampleTime(svc); }
   /* Chế độ phát triển: với backend do máy chủ quyết định (DEV_OUTBOX); ở chế độ cục bộ chỉ bật khi chạy từ file://, localhost hoặc thêm ?dev=1. Khi bật, mã OTP được đưa vào "hộp thư dev" tách biệt (không bao giờ hiển thị trên trang công khai). */
   const OKEY = "metro-dev-outbox", PKEY = "metro-session-persist";
-  const devMode = remote ? remote.devOutbox : (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]dev=1/.test(location.href));
+  /* Chế độ không backend là bản demo: chưa có dịch vụ gửi thật nên luôn hiện mã OTP mô phỏng (email và SMS). Khi tích hợp dịch vụ gửi thật, đổi về điều kiện file:/localhost/?dev=1. */
+  const devMode = remote ? remote.devOutbox : true;
   svc.mailer = (m) => { if (!devMode) return; try { const a = JSON.parse(localStorage.getItem(OKEY) || "[]"); a.unshift(m); localStorage.setItem(OKEY, JSON.stringify(a.slice(0, 30))); } catch (e) {} };
   let storageOk = true;
   function save() { if (remote) return; mem = svc.s; try { localStorage.setItem(KEY, JSON.stringify(svc.s)); } catch (e) { if (storageOk) { storageOk = false; UI.toast("Không lưu được dữ liệu vào trình duyệt; dữ liệu chỉ giữ trong phiên này.", "err"); } } }

@@ -18,7 +18,7 @@ Vé chỉ chuyển sang `ACTIVE` (và chỉ khi đó mới có mã QR) sau khi g
 
 ## OTP và hộp thư dev
 OTP **không bao giờ** hiển thị trên trang công khai, không nằm trong HTML/JS/console, và chỉ được lưu dưới dạng băm (muối + SHA-256). Việc "gửi" OTP đi qua `svc.mailer`:
-- Ở chế độ phát triển (mở từ `file://`, chạy trên `localhost`, hoặc thêm `?dev=1`), mã được ghi vào **hộp thư dev** tại `#/dev/outbox` (khóa `metro-dev-outbox`).
+- Ở bản demo (không backend luôn bật; có backend thì theo `DEV_OUTBOX`), cả email lẫn SMS đều hiện "tin nhắn" chứa mã ngay trên trang xác minh, đồng thời mã được ghi vào **hộp thư dev** tại `#/dev/outbox` (khóa `metro-dev-outbox`).
 - Ở môi trường thật, `svc.mailer` là điểm cần thay bằng dịch vụ email/SMS; trang `#/dev/outbox` tự tắt.
 OTP gồm 6 số, hiệu lực 5 phút, tối đa 5 lần nhập sai, gửi lại cách nhau 30 giây, tối đa 5 lần/giờ cho mỗi người nhận.
 
