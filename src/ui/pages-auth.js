@@ -25,7 +25,7 @@
     render({ query, svc }) {
       if (svc.session) return '<div class="wrap page">' + UI.alertBox("info", "Bạn đã đăng nhập.") + '<a class="btn" href="#/account">Vào tài khoản</a></div>';
       return authShell("Đăng nhập", query.next ? "Đăng nhập để tiếp tục." : "Chào mừng bạn quay lại.", '<form id="f" novalidate>' + field("e", "Tên đăng nhập, email hoặc số điện thoại", "text", 'autocomplete="username" autocapitalize="none"') + field("p", "Mật khẩu", "password", 'autocomplete="current-password"') +
-        '<div class="row between" style="margin-bottom:14px"><label style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="rm"> Ghi nhớ đăng nhập</label><a href="#/forgot">Quên mật khẩu?</a></div><button class="btn" style="width:100%" type="submit">Đăng nhập</button></form><p style="margin-top:16px">Chưa có tài khoản? <a href="#/register' + nq(query) + '">Đăng ký</a></p>');
+        '<div class="row between" style="margin-bottom:14px"><label style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="rm"> Ghi nhớ đăng nhập</label><a href="#/forgot' + nq(query) + '">Quên mật khẩu?</a></div><button class="btn" style="width:100%" type="submit">Đăng nhập</button></form><p style="margin-top:16px">Chưa có tài khoản? <a href="#/register' + nq(query) + '">Đăng ký</a></p>');
     },
     mount(root, { app, svc, query }) {
       const f = root.querySelector("#f"); if (!f) return;
@@ -101,23 +101,23 @@
       f.onsubmit = (e) => { e.preventDefault(); const c = code(); if (c.length < 6) { err.innerHTML = UI.alertBox("err", "Vui lòng nhập đủ 6 chữ số."); return; }
         try {
           if (svc.otpInfo(id).purpose === "register") { const u = svc.confirmSignUp(id, c); app.save(); app.setSession(); UI.toast("Xác minh thành công. Xin chào, " + u.name); app.go(nextUrl(query) || "account"); }
-          else { const r = svc.verifyResetOtp(id, c); app.save(); App.resetToken = r.resetToken; app.go("reset"); }
+          else { const r = svc.verifyResetOtp(id, c); app.save(); App.resetToken = r.resetToken; app.go("reset" + nq(query)); }
         } catch (x) { app.save(); err.innerHTML = UI.alertBox("err", x.message); if (x.code === "OTP_WRONG") { boxes.forEach((b) => (b.value = "")); boxes[0].focus(); } if (x.code === "OTP_INVALID") rs.disabled = true; } };
       rs.onclick = () => { try { const r = svc.resendOtp(id); app.save(); boxes.forEach((b) => (b.value = "")); boxes[0].focus(); err.innerHTML = UI.alertBox("ok", "Đã gửi lại mã mới tới " + r.to + "."); tick(); showSim(); } catch (x) { err.innerHTML = UI.alertBox("err", x.message + (x.retryAfter ? " (" + fmtWait(x.retryAfter) + ")" : "")); } };
       const ch = root.querySelector("#ch");
       if (ch) ch.onclick = () => { const bx = root.querySelector("#chbox"); bx.innerHTML = '<form id="cf" class="card" style="margin-top:14px" novalidate><div class="seg"><label class="opt"><input type="radio" name="cc" value="email" checked><span><b>Email</b></span></label><label class="opt"><input type="radio" name="cc" value="sms"><span><b>SMS</b></span></label></div>' + field("cd2", "Email hoặc số điện thoại mới", "text", 'autocomplete="off"') + '<button class="btn sm" type="submit">Gửi mã tới nơi nhận mới</button></form>';
-        bx.querySelector("#cf").onsubmit = (e) => { e.preventDefault(); const fm = e.target; UI.setErr(fm.cd2, ""); try { const r = svc.changeVerifyDestination(id, fm.cc.value, fm.cd2.value); app.save(); app.go("verify/" + r.otpId + "?p=register"); app.rerender(); } catch (x) { app.save(); UI.setErr(fm.cd2, x.message); } }; };
+        bx.querySelector("#cf").onsubmit = (e) => { e.preventDefault(); const fm = e.target; UI.setErr(fm.cd2, ""); try { const r = svc.changeVerifyDestination(id, fm.cc.value, fm.cd2.value); app.save(); app.go("verify/" + r.otpId + "?p=register" + (query.next ? "&next=" + encodeURIComponent(query.next) : "")); app.rerender(); } catch (x) { app.save(); UI.setErr(fm.cd2, x.message); } }; };
     }
   };
 
   /* ---------- Quên & đặt lại mật khẩu ---------- */
   App.pages.forgot = {
     title: "Quên mật khẩu",
-    render() { return authShell("Quên mật khẩu", "Nhập email, tên đăng nhập hoặc số điện thoại đã đăng ký để nhận mã xác minh.", '<form id="f" novalidate>' + field("e", "Email, tên đăng nhập hoặc số điện thoại", "text", 'autocomplete="username" autocapitalize="none"') +
-      '<fieldset class="seg" style="border:0;padding:0;margin:0 0 14px"><legend class="lbl">Nhận mã qua</legend><label class="opt"><input type="radio" name="ch" value="email" checked><span><b>Email</b></span></label><label class="opt"><input type="radio" name="ch" value="sms"><span><b>SMS</b></span></label></fieldset><button class="btn" style="width:100%" type="submit">Gửi mã xác minh</button></form><p style="margin-top:16px"><a href="#/login">‹ Quay lại đăng nhập</a></p>'); },
-    mount(root, { svc, app }) {
+    render({ query }) { return authShell("Quên mật khẩu", "Nhập email, tên đăng nhập hoặc số điện thoại đã đăng ký để nhận mã xác minh.", '<form id="f" novalidate>' + field("e", "Email, tên đăng nhập hoặc số điện thoại", "text", 'autocomplete="username" autocapitalize="none"') +
+      '<fieldset class="seg" style="border:0;padding:0;margin:0 0 14px"><legend class="lbl">Nhận mã qua</legend><label class="opt"><input type="radio" name="ch" value="email" checked><span><b>Email</b></span></label><label class="opt"><input type="radio" name="ch" value="sms"><span><b>SMS</b></span></label></fieldset><button class="btn" style="width:100%" type="submit">Gửi mã xác minh</button></form><p style="margin-top:16px"><a href="#/login' + nq(query) + '">‹ Quay lại đăng nhập</a></p>'); },
+    mount(root, { svc, app, query }) {
       const f = root.querySelector("#f"); f.onsubmit = (e) => { e.preventDefault(); UI.setErr(f.e, "");
-        try { const r = svc.requestPasswordReset(f.e.value, f.ch.value); app.save(); UI.toast("Nếu tài khoản tồn tại, mã xác minh đã được gửi"); app.go("verify/" + r.otpId + "?p=reset"); }
+        try { const r = svc.requestPasswordReset(f.e.value, f.ch.value); app.save(); UI.toast("Nếu tài khoản tồn tại, mã xác minh đã được gửi"); app.go("verify/" + r.otpId + "?p=reset" + (query.next ? "&next=" + encodeURIComponent(query.next) : "")); }
         catch (x) { app.save(); UI.setErr(f.e, x.message + (x.retryAfter ? " (" + fmtWait(x.retryAfter) + ")" : "")); f.e.focus(); } };
     }
   };
@@ -127,10 +127,10 @@
       if (!App.resetToken) return '<div class="wrap page">' + UI.empty("Phiên đặt lại mật khẩu đã hết hạn", "Vui lòng yêu cầu mã xác minh mới.", '<a class="btn" href="#/forgot">Quên mật khẩu</a>') + "</div>";
       return authShell("Đặt mật khẩu mới", "Nhập mật khẩu mới cho tài khoản của bạn.", '<form id="f" novalidate>' + field("p", "Mật khẩu mới", "password", 'autocomplete="new-password"') + '<div data-pwhelp style="margin:-8px 0 14px"></div>' + field("p2", "Nhập lại mật khẩu mới", "password", 'autocomplete="new-password"') + '<button class="btn" style="width:100%" type="submit">Đổi mật khẩu</button></form>');
     },
-    mount(root, { svc, app }) {
+    mount(root, { svc, app, query }) {
       const f = root.querySelector("#f"); if (!f) return; pwMeter(root, f.p, svc.policy());
       f.onsubmit = (e) => { e.preventDefault(); UI.setErr(f.p, ""); UI.setErr(f.p2, ""); if (f.p.value !== f.p2.value) return UI.setErr(f.p2, "Mật khẩu nhập lại không khớp"), f.p2.focus();
-        try { svc.resetPasswordWithToken(App.resetToken, f.p.value); App.resetToken = null; app.save(); UI.toast("Đã đổi mật khẩu, vui lòng đăng nhập"); app.go("login"); }
+        try { svc.resetPasswordWithToken(App.resetToken, f.p.value); App.resetToken = null; app.save(); UI.toast("Đã đổi mật khẩu, vui lòng đăng nhập"); app.go("login" + nq(query)); }
         catch (x) { UI.setErr(f.p, x.message); f.p.focus(); } };
     }
   };

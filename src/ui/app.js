@@ -19,7 +19,11 @@
   if (!remote) try { const id = Number(sessionStorage.getItem(SKEY) || localStorage.getItem(PKEY)); if (id && svc.s.users.some((u) => u.id === id && !u.disabled)) { svc.session = id; svc.remember = !!localStorage.getItem(PKEY); } } catch (e) {}
   function setSession() { if (remote) return; try { if (svc.session) { sessionStorage.setItem(SKEY, svc.session); svc.remember ? localStorage.setItem(PKEY, svc.session) : localStorage.removeItem(PKEY); } else { sessionStorage.removeItem(SKEY); localStorage.removeItem(PKEY); } } catch (e) {} }
 
-  const App = { svc, remote: !!remote, save, pages: {}, draft: null, setSession, devMode, outboxKey: OKEY, leave: [] };
+  const App = { svc, remote: !!remote, save, pages: {}, setSession, devMode, outboxKey: OKEY, leave: [] };
+  /* Hành trình đang chọn dở được giữ trong sessionStorage để không mất khi tải lại trang hoặc khi phải đăng nhập/đăng ký/xác minh OTP rồi mới quay lại đặt vé */
+  const DKEY = "metro-draft-v1"; let _draft = null;
+  try { _draft = JSON.parse(sessionStorage.getItem(DKEY) || "null"); } catch (e) {}
+  Object.defineProperty(App, "draft", { enumerable: true, get() { return _draft; }, set(v) { _draft = v || null; try { _draft ? sessionStorage.setItem(DKEY, JSON.stringify(_draft)) : sessionStorage.removeItem(DKEY); } catch (e) {} } });
   /* Đăng ký hàm dọn dẹp (xóa bộ đếm giờ...) chạy khi rời trang */
   App.onLeave = (fn) => { App.leave.push(fn); };
   const NAV = [["", "Trang chủ"], ["booking", "Mua vé"], ["lines", "Tuyến & ga"], ["pricing", "Bảng giá"], ["support", "Hỗ trợ"]];
