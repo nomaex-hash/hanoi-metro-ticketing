@@ -1,4 +1,4 @@
-# Hanoi Metro – đặt vé tàu điện
+# MetroGo Hà Nội – đặt vé tàu điện
 
 Ứng dụng web đặt vé tàu điện: giao diện HTML/CSS/JS thuần (không build) + backend Node.js tùy chọn lưu dữ liệu vào SQLite.
 

@@ -36,7 +36,7 @@
   App.go = (to) => { location.hash = "#/" + to.replace(/^#?\/?/, ""); };
   App.link = (to) => "#/" + to;
 
-  const LOGO = '<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#0f2d5e"/><path d="M9 28 13 12h4l3 9 3-9h4l4 16h-4l-2-9-3 8h-4l-3-8-2 9z" fill="#fff"/><circle cx="31" cy="11" r="2.6" fill="#2dd4bf"/><path d="M9 32h22" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15845f"/><stop offset="1" stop-color="#094431"/></linearGradient></defs><path d="M20 2.5a14 14 0 0 1 14 14c0 9-8.2 15.2-14 21.5C14.2 31.7 6 25.5 6 16.5a14 14 0 0 1 14-14z" fill="url(#lg)"/><rect x="12.5" y="8.5" width="15" height="14" rx="4.5" fill="#fff"/><rect x="14.5" y="10.7" width="11" height="5.6" rx="1.8" fill="#094431"/><circle cx="16.8" cy="19.6" r="1.5" fill="#f97316"/><circle cx="23.2" cy="19.6" r="1.5" fill="#f97316"/><path d="M15.5 25.2h9" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".9"/></svg>';
 
   function header(route) {
     const u = svc.currentUser(), cur = route.parts[0] || "";
@@ -44,15 +44,15 @@
     const right = u ? '<span class="sep"></span><div class="user-menu"><button id="um" aria-haspopup="true" aria-expanded="false"><span class="avatar">' + esc(u.name.trim().charAt(0).toUpperCase()) + "</span>" + esc(u.name.split(" ").slice(-1)[0]) + '</button></div>'
       : '<span class="sep"></span><a href="#/login">Đăng nhập</a><a class="btn sm" href="#/register" style="color:#fff">Đăng ký</a>';
     return '<div class="topbar"><div class="wrap"><span>Giờ vận hành: <b>05:30 – 22:00</b> · giãn cách 6 – 10 phút</span><span>Hỗ trợ: <b>' + MetroData.HOTLINE + "</b></span></div></div>" +
-      '<header class="site-h"><div class="wrap"><a class="brand" href="#/">' + LOGO + "<span>Hanoi Metro<small>Cổng đặt vé tàu điện</small></span></a>" +
+      '<header class="site-h"><div class="wrap"><a class="brand" href="#/">' + LOGO + "<span>Metro<b>Go</b><small>Vé tàu điện Hà Nội</small></span></a>" +
       '<button class="menu-btn" id="mb" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">' + icon("menu", 20) + '</button><nav class="nav" id="nav" aria-label="Điều hướng chính">' + links + right + "</nav></div></header>";
   }
   function footer() {
-    return '<footer class="site-foot"><div class="wrap"><div class="fg"><div><h4>Hanoi Metro – Cổng đặt vé</h4><p>Đặt vé tàu điện Tuyến 2A Cát Linh – Hà Đông và Tuyến 3 Nhổn – Cầu Giấy.</p></div>' +
+    return '<footer class="site-foot"><div class="wrap"><div class="fg"><div><h4>MetroGo Hà Nội – Vé tàu điện</h4><p>Đặt vé tàu điện Tuyến 2A Cát Linh – Hà Đông và Tuyến 3 Nhổn – Cầu Giấy.</p></div>' +
       '<div><h4>Đặt vé</h4><a href="#/booking">Mua vé trực tuyến</a><a href="#/pricing">Bảng giá vé</a><a href="#/account/tickets">Ví vé của tôi</a></div>' +
       '<div><h4>Thông tin</h4><a href="#/lines">Tuyến & ga</a><a href="#/support">Câu hỏi thường gặp</a><a href="#/terms">Điều khoản sử dụng</a><a href="#/privacy">Chính sách bảo mật</a></div>' +
       '<div><h4>Liên hệ</h4><p>Hotline: <b style="color:#fff">' + MetroData.HOTLINE + '</b><br>05:30 – 22:00 hằng ngày</p></div></div>' +
-      '<div class="copy">© 2026 Hanoi Metro – Cổng đặt vé tàu điện.</div></div></footer>';
+      '<div class="copy">© 2026 MetroGo Hà Nội – Vé tàu điện trong tầm tay.</div></div></footer>';
   }
 
   function notFound() { return '<div class="wrap page">' + UI.empty("Không tìm thấy trang", "Đường dẫn không tồn tại hoặc đã được di chuyển.", '<a class="btn" href="#/">Về trang chủ</a>') + "</div>"; }
@@ -73,13 +73,13 @@
     main.classList.toggle("enter", !same);
     let page = App.pages[name];
     if (guard && !svc.session) { App.go("login?next=" + encodeURIComponent(route.raw)); return; }
-    if (guard === "admin" && (svc.currentUser() || {}).role !== "admin") { main.innerHTML = forbidden(); document.title = "Không có quyền – Hanoi Metro"; return; }
-    if (!page) { main.innerHTML = notFound(); document.title = "Không tìm thấy – Hanoi Metro"; return; }
+    if (guard === "admin" && (svc.currentUser() || {}).role !== "admin") { main.innerHTML = forbidden(); document.title = "Không có quyền – MetroGo"; return; }
+    if (!page) { main.innerHTML = notFound(); document.title = "Không tìm thấy – MetroGo"; return; }
     const ctx = { parts: route.parts, query: route.query, svc, app: App, user: svc.currentUser(), root: main };
     lastCtx = ctx;
     try {
       main.innerHTML = page.render(ctx);
-      document.title = (typeof page.title === "function" ? page.title(ctx) : page.title) + " – Hanoi Metro";
+      document.title = (typeof page.title === "function" ? page.title(ctx) : page.title) + " – MetroGo";
       if (page.mount) page.mount(main, ctx);
       UI.enhancePasswords(main);
       if (same) window.scrollTo(0, keepY);

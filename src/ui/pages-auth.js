@@ -94,7 +94,7 @@
       });
       /* Chế độ mô phỏng: không có dịch vụ gửi thật nên hiển thị "tin nhắn" chứa mã để người dùng nhập vào */
       function showSim() { const s = root.querySelector("#sim"); if (!s) return; let m = null; try { m = JSON.parse(localStorage.getItem(App.outboxKey) || "[]").find((x) => x.otpId === id); } catch (e) {}
-        s.innerHTML = m ? '<div class="sim-msg" role="status"><div class="mut">' + (m.channel === "sms" ? "Tin nhắn SMS" : "Email") + " → " + esc(m.to) + '</div><div>Mã xác minh Hanoi Metro của bạn là <b class="tk-code" style="font-size:1.3rem">' + esc(m.code) + '</b></div><button type="button" class="btn sm" id="fill">Tự động điền mã</button></div>' : "";
+        s.innerHTML = m ? '<div class="sim-msg" role="status"><div class="mut">' + (m.channel === "sms" ? "Tin nhắn SMS" : "Email") + " → " + esc(m.to) + '</div><div>Mã xác minh MetroGo của bạn là <b class="tk-code" style="font-size:1.3rem">' + esc(m.code) + '</b></div><button type="button" class="btn sm" id="fill">Tự động điền mã</button></div>' : "";
         const fl = s.querySelector("#fill"); if (fl) fl.onclick = () => { m.code.split("").forEach((c, k) => { boxes[k].value = c; }); f.requestSubmit(); }; }
       showSim();
       boxes[0].focus();
@@ -142,7 +142,7 @@
       if (!App.devMode) return '<div class="wrap page">' + UI.empty("Không khả dụng", "Hộp thư dev chỉ bật ở chế độ phát triển.", '<a class="btn" href="#/">Về trang chủ</a>') + "</div>";
       let list = []; try { list = JSON.parse(localStorage.getItem(App.outboxKey) || "[]"); } catch (e) {}
       return '<div class="pagehead"><div class="wrap"><h1>Hộp thư dev</h1><p>Mô phỏng email/SMS gửi mã OTP. Chỉ hiển thị khi chạy cục bộ hoặc có ?dev=1; khi tích hợp dịch vụ gửi thật hãy bỏ trang này.</p></div></div><div class="wrap page">' +
-        (list.length ? '<div class="row" style="margin-bottom:10px"><button class="btn danger sm" id="clr">Xóa hộp thư</button></div>' + '<div class="stack">' + list.map((m) => '<div class="card"><div class="row between"><b>' + (m.channel === "sms" ? "SMS" : "Email") + " → " + esc(m.to) + '</b><span class="mut">' + UI.fmtDateTime(m.at) + '</span></div><p style="margin:8px 0 0">' + (m.purpose === "reset" ? "Mã đặt lại mật khẩu Hanoi Metro của bạn là" : "Mã xác minh tài khoản Hanoi Metro của bạn là") + ' <b class="tk-code" style="font-size:1.3rem">' + esc(m.code) + "</b>. Mã có hiệu lực 5 phút, không chia sẻ cho bất kỳ ai.</p></div>").join("") + "</div>" : UI.empty("Hộp thư trống", "Các mã OTP được gửi sẽ xuất hiện ở đây.", "")) + "</div>";
+        (list.length ? '<div class="row" style="margin-bottom:10px"><button class="btn danger sm" id="clr">Xóa hộp thư</button></div>' + '<div class="stack">' + list.map((m) => '<div class="card"><div class="row between"><b>' + (m.channel === "sms" ? "SMS" : "Email") + " → " + esc(m.to) + '</b><span class="mut">' + UI.fmtDateTime(m.at) + '</span></div><p style="margin:8px 0 0">' + (m.purpose === "reset" ? "Mã đặt lại mật khẩu MetroGo của bạn là" : "Mã xác minh tài khoản MetroGo của bạn là") + ' <b class="tk-code" style="font-size:1.3rem">' + esc(m.code) + "</b>. Mã có hiệu lực 5 phút, không chia sẻ cho bất kỳ ai.</p></div>").join("") + "</div>" : UI.empty("Hộp thư trống", "Các mã OTP được gửi sẽ xuất hiện ở đây.", "")) + "</div>";
     },
     mount(root) { const c = root.querySelector("#clr"); if (c) c.onclick = () => { localStorage.removeItem(App.outboxKey); App.rerender(); }; }
   };

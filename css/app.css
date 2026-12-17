@@ -1,9 +1,9 @@
-/* Hanoi Metro Ticketing – design system */
+/* MetroGo Hà Nội – design system */
 :root{
-  --navy-900:#0a1f44;--navy-800:#0f2d5e;--navy-700:#123a78;--navy-600:#1a4a96;
+  --navy-900:#06291f;--navy-800:#0b4a37;--navy-700:#0f6048;--navy-600:#167a5c;
   --bg:#f5f7fa;--surface:#fff;--ink:#14213d;--ink-2:#44546f;--mut:#6b7a90;--line:#dde4ee;--line-2:#eef2f7;
-  --pri:#0f2d5e;--pri-h:#123a78;--pri-soft:#e8eef8;
-  --acc:#0d9488;--acc-h:#0b7a70;--acc-soft:#e0f5f2;
+  --pri:#0b4a37;--pri-h:#0f6048;--pri-soft:#e6f4ee;
+  --acc:#c2410c;--acc-h:#9a3412;--acc-soft:#ffedd5;
   --warn:#b45309;--warn-soft:#fef3e2;--err:#b3261e;--err-soft:#fdecea;--ok:#0f7b4a;--ok-soft:#e4f5ec;
   --l2a:#c8321f;--l3:#0b5cad;
   --r:10px;--r-lg:0;--sh:none;--sh-lg:none;
@@ -22,7 +22,7 @@ p{margin:0 0 .8em}a{color:var(--pri-h)}
 .skip{position:absolute;left:-999px;top:8px;background:#fff;padding:8px 14px;border-radius:8px;z-index:100}.skip:focus{left:8px}
 
 /* header */
-.topbar{background:var(--navy-900);color:#c9d6ee;font-size:.82rem}
+.topbar{background:var(--navy-900);color:#cfe6dc;font-size:.82rem}
 .topbar .wrap{display:flex;justify-content:space-between;gap:12px;padding-top:6px;padding-bottom:6px;flex-wrap:wrap}
 .topbar b{color:#fff}
 .site-h{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line)}
@@ -30,6 +30,8 @@ p{margin:0 0 .8em}a{color:var(--pri-h)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy-900);font-weight:700;font-size:1.05rem}
 .brand small{display:block;font-weight:500;font-size:.7rem;color:var(--mut);letter-spacing:.02em}
 .brand svg{flex:none}
+.brand b{color:var(--acc);font-weight:800}
+.brand>span{font-size:1.2rem;letter-spacing:-.02em;line-height:1.1}.brand>span small{letter-spacing:.02em}
 .nav{display:flex;gap:2px;margin-left:auto;align-items:center}
 .nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--ink-2);font-weight:500;font-size:.95rem;transition:background .15s,color .15s}
 .nav a:hover{background:var(--line-2);color:var(--ink)}
@@ -103,7 +105,7 @@ p{margin:0 0 .8em}a{color:var(--pri-h)}
 
 /* hero + search */
 .hero{background:linear-gradient(180deg,var(--navy-900),var(--navy-700));color:#fff;padding:56px 0 110px}
-.hero h1{color:#fff;max-width:18ch}.hero p{color:#c9d6ee;max-width:56ch;font-size:1.08rem}
+.hero h1{color:#fff;max-width:18ch}.hero p{color:#cfe6dc;max-width:56ch;font-size:1.08rem}
 .hero .stats{display:flex;gap:34px;margin-top:26px;flex-wrap:wrap}.hero .stats b{display:block;font-size:1.7rem;color:#fff}.hero .stats span{color:#9fb3d6;font-size:.86rem}
 .search{margin-top:-74px;position:relative;z-index:5}
 .search .card{padding:20px 22px;border-color:#c5d0e0}
@@ -130,7 +132,7 @@ details.faq summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:
 details.faq summary::after{content:"+";color:var(--mut);font-size:1.3rem;line-height:1}details[open].faq summary::after{content:"–"}
 details.faq p{padding:0 18px 14px;margin:0;color:var(--ink-2)}
 .cta{background:var(--navy-900);color:#fff;border-radius:var(--r-lg);padding:30px;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.cta h2,.cta h3{color:#fff;margin:0 0 4px}.cta p{color:#c9d6ee;margin:0}
+.cta h2,.cta h3{color:#fff;margin:0 0 4px}.cta p{color:#cfe6dc;margin:0}
 
 /* page head */
 .pagehead{background:#fff;border-bottom:1px solid var(--line);padding:30px 0 24px}.pagehead h1{font-size:clamp(1.6rem,3vw,2.2rem);margin:0 0 6px}.pagehead p{margin:0;color:var(--ink-2)}

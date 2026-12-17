@@ -1,4 +1,4 @@
-/* Backend Hanoi Metro: chạy MetroService (src/core.js) ở phía máy chủ, lưu dữ liệu vào SQLite, xác thực bằng token phiên.
+/* Backend MetroGo Hà Nội: chạy MetroService (src/core.js) ở phía máy chủ, lưu dữ liệu vào SQLite, xác thực bằng token phiên.
    Giao diện gọi `POST /api/rpc` { method, args }. Quyền hạn do core.js kiểm tra dựa trên phiên PHÍA MÁY CHỦ; thời gian luôn lấy từ đồng hồ máy chủ.
    OTP, SMS/email và cổng thanh toán vẫn là mô phỏng như bản chạy trong trình duyệt. Không cần thư viện ngoài (Node 22.13+). */
 const http = require("node:http");
@@ -157,6 +157,6 @@ if (require.main === module) {
   const dbFile = env.DB_FILE || path.join(ROOT, "data", "metro.db");
   if (dbFile !== ":memory:") fs.mkdirSync(path.dirname(dbFile), { recursive: true });
   const app = createApp({ dbFile, seedDemo: env.SEED_DEMO !== "0", devOutbox: env.DEV_OUTBOX !== "0", adminPassword: env.ADMIN_PASSWORD, corsOrigin: env.CORS_ORIGIN, trustProxy: env.TRUST_PROXY === "1" });
-  app.server.listen(port, host, () => console.log("Hanoi Metro chạy tại http://" + (host === "0.0.0.0" ? "localhost" : host) + ":" + port + "  (CSDL: " + dbFile + ")"));
+  app.server.listen(port, host, () => console.log("MetroGo Hà Nội chạy tại http://" + (host === "0.0.0.0" ? "localhost" : host) + ":" + port + "  (CSDL: " + dbFile + ")"));
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => app.close().then(() => process.exit(0)));
 }

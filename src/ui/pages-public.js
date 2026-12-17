@@ -109,12 +109,12 @@
     title: "Điều khoản sử dụng",
     render() {
       const R = C.REFUND_REJECT_REASONS, low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
-      return doc("Điều khoản sử dụng", "Áp dụng khi bạn đăng ký tài khoản và mua vé trên Hanoi Metro.",
+      return doc("Điều khoản sử dụng", "Áp dụng khi bạn đăng ký tài khoản và mua vé trên MetroGo.",
         sec("1. Tài khoản", ["Bạn cung cấp thông tin đúng sự thật và chịu trách nhiệm về hoạt động trong tài khoản của mình.", "Giữ bí mật mật khẩu và mã OTP; không chia sẻ cho bất kỳ ai, kể cả người tự xưng là nhân viên.", "Tài khoản có thể bị tạm khóa khi đăng nhập sai nhiều lần hoặc khi có dấu hiệu sử dụng bất thường."]) +
         sec("2. Đặt vé và thanh toán", ["Vé chỉ có hiệu lực (có mã QR) sau khi giao dịch thanh toán được xác nhận thành công.", "Đơn chưa thanh toán được giữ trong thời hạn thanh toán hiển thị trên màn hình; quá hạn đơn tự động hết hiệu lực và không có vé nào được phát hành.", "Với hình thức thanh toán sau, chỗ được giữ đến hạn ghi trên đơn; quá hạn đơn tự hết hiệu lực.", "Giá vé theo biểu giá đang áp dụng tại thời điểm đặt; trẻ em dưới " + C.FREE_AGE + " tuổi được miễn phí."]) +
         sec("3. Sử dụng vé", ["Vé chỉ dùng đúng ngày đi và đúng tuyến đã chọn; vé lượt chỉ dùng một lần, vé ngày dùng không giới hạn lượt trong ngày.", "Vé đã sử dụng, đã hủy hoặc quá ngày đi không còn hiệu lực. Mỗi mã QR gắn với một vé; mã bị sao chép hoặc làm giả sẽ bị từ chối ở cổng soát vé.", "Giờ tàu hiển thị là dự kiến và có thể thay đổi theo điều kiện vận hành."]) +
         sec("4. Hủy vé và hoàn tiền", ["Đơn chưa thanh toán có thể hủy miễn phí.", "Vé đã thanh toán được gửi yêu cầu hoàn tiền khi hủy; yêu cầu được quản trị viên xem xét và hoàn về phương thức thanh toán ban đầu.", "Yêu cầu hoàn tiền có thể bị từ chối khi: " + Object.entries(R).filter(([k]) => k !== "OTHER").map(([, v]) => low(v)).join("; ") + ". Lý do cụ thể được hiển thị trong chi tiết đặt chỗ của bạn."]) +
-        sec("5. Trách nhiệm", "Hanoi Metro không chịu trách nhiệm về thiệt hại phát sinh do bạn để lộ thông tin đăng nhập, mã OTP hoặc mã QR của vé. Chúng tôi có thể cập nhật điều khoản này và sẽ thông báo trên website khi có thay đổi quan trọng."));
+        sec("5. Trách nhiệm", "MetroGo không chịu trách nhiệm về thiệt hại phát sinh do bạn để lộ thông tin đăng nhập, mã OTP hoặc mã QR của vé. Chúng tôi có thể cập nhật điều khoản này và sẽ thông báo trên website khi có thay đổi quan trọng."));
     }
   };
   App.pages.privacy = {

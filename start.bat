@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Hanoi Metro - Dat ve tau dien
+title MetroGo Ha Noi - Dat ve tau dien
 
 if not exist "index.html" (
   if exist "out\index.html" (
