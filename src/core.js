@@ -579,7 +579,18 @@ class MetroService {
     if ((t.status === TICKET.ACTIVE || t.status === TICKET.PENDING) && dayStart(now).getTime() > t.travelDate) return TICKET.EXPIRED;
     return t.status;
   }
-  ticketView(t, now) { const st = this.effectiveStatus(t, now), v = { ...t, status: st }; if (st === TICKET.ACTIVE) v.qr = this.ticketQrPayload(t); return v; }
+  /* Hoàn tiền gần nhất của vé (nếu có): để giao diện hiện "Chờ xử lý" cho tới khi quản trị viên duyệt hoặc từ chối */
+  ticketRefund(t) {
+    const list = this.s.refunds.filter((r) => r.ticketCode === t.code); if (!list.length) return null;
+    const r = list.reduce((a, b) => (b.createdAt >= a.createdAt ? b : a));
+    return { id: r.id, ref: r.ref, status: r.status, amount: r.amount, createdAt: r.createdAt, resolvedAt: r.resolvedAt || null, rejectReason: r.rejectReason || "" };
+  }
+  ticketView(t, now) {
+    const st = this.effectiveStatus(t, now), v = { ...t, status: st }; if (st === TICKET.ACTIVE) v.qr = this.ticketQrPayload(t);
+    const rf = st === TICKET.CANCELLED ? this.ticketRefund(t) : null;
+    v.refund = rf; v.displayStatus = rf ? ({ REQUESTED: "REFUND_REQUESTED", REFUNDED: "REFUNDED", REJECTED: "REFUND_REJECTED" }[rf.status] || st) : st;
+    return v;
+  }
   myTickets(now = new Date()) {
     const uid = this.requireUser(); this.sweep(now);
     return this.s.tickets.filter((t) => t.userId === uid).map((t) => this.ticketView(t, now)).sort((a, b) => b.createdAt - a.createdAt);

@@ -163,3 +163,17 @@ test("Admin: quyền ở backend, xác minh tài khoản, cấu hình thanh toá
   const u = s.signUp({ ...SIGN, email: "b@mail.vn", username: "bbb", phone: "0911111111", password: "Abc12345!x", confirm: "Abc12345!x" }, NOW);
   assert.equal(typeof s.adminVerifyUser, "undefined"); s.confirmSignUp(u.otp.otpId, s.outbox.at(-1).code, NOW); assert.ok(s.login("b@mail.vn", "Abc12345!x", {}, NOW));
 });
+
+test("trạng thái vé khi hoàn tiền: chờ xử lý → đã hoàn tiền / từ chối", () => {
+  const s = member(fresh()); const r = s.purchase({ ...base, travelDate: D(1), passengers: [{ name: "A", age: 30 }, { name: "B", age: 30 }] }, NOW);
+  const [a, b] = r.tickets.map((t) => t.code), view = (c) => s.myTicket(c, NOW);
+  assert.equal(view(a).displayStatus, "ACTIVE"); assert.equal(view(a).refund, null);
+  s.cancel(a, NOW); s.cancel(b, NOW);
+  for (const c of [a, b]) { assert.equal(view(c).status, "CANCELLED"); assert.equal(view(c).displayStatus, "REFUND_REQUESTED", "chưa xử lý thì phải là chờ xử lý, không phải đã hoàn tiền"); }
+  assert.equal(s.myTickets(NOW).filter((t) => t.displayStatus === "REFUNDED").length, 0);
+  s.session = s.s.users.find((u) => u.role === "admin").id;
+  s.adminResolveRefund(s.s.refunds.find((x) => x.ticketCode === a).id, true, NOW);
+  s.adminResolveRefund(s.s.refunds.find((x) => x.ticketCode === b).id, false, NOW, { code: "TICKET_USED" });
+  s.session = s.s.users.find((u) => u.email === SIGN.email).id;
+  assert.equal(view(a).displayStatus, "REFUNDED"); assert.equal(view(b).displayStatus, "REFUND_REJECTED"); assert.match(view(b).refund.rejectReason, /sử dụng/);
+});

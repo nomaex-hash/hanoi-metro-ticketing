@@ -30,9 +30,11 @@
   const LABELS = {
     PENDING: "Chờ thanh toán", ACTIVE: "Đang hiệu lực", USED: "Đã sử dụng", CANCELLED: "Đã hủy", EXPIRED: "Hết hạn",
     PAID: "Đã thanh toán", FREE: "Miễn phí", REFUNDED: "Đã hoàn tiền", PARTIALLY_REFUNDED: "Hoàn một phần", FAILED: "Thất bại", SUCCESS: "Thành công",
-    CONFIRMED: "Đã xác nhận", open: "Hoạt động", closed: "Tạm đóng"
+    CONFIRMED: "Đã xác nhận", open: "Hoạt động", closed: "Tạm đóng",
+    REFUND_REQUESTED: "Chờ xử lý hoàn tiền", REFUND_REJECTED: "Từ chối hoàn tiền"
   };
   const badge = (s) => '<span class="badge ' + esc(s) + '">' + esc(LABELS[s] || s) + "</span>";
+  const ticketBadge = (t) => badge(t.displayStatus || t.status);
   const alertBox = (kind, text) => '<div class="alert ' + kind + '" role="' + (kind === "err" ? "alert" : "status") + '">' + esc(text) + "</div>";
   const empty = (title, text, action) => '<div class="empty">' + icon("empty", 44) + "<h3>" + esc(title) + "</h3><p>" + esc(text || "") + "</p>" + (action || "") + "</div>";
   const skeleton = (n = 3) => '<div aria-busy="true" aria-label="Đang tải">' + '<div class="skel"></div>'.repeat(n) + "</div>";
@@ -126,5 +128,5 @@
   }
   const timeFilter = (k) => ({ label: "Thời gian", options: [["today", "Hôm nay"], ["7", "7 ngày qua"], ["30", "30 ngày qua"], ["90", "90 ngày qua"], ["old", "Cũ hơn 90 ngày"]], get: () => "", test: (r, v) => { const t = new Date(r[k]).getTime(); return v === "old" ? t < Date.now() - 90 * 864e5 : t >= (v === "today" ? new Date().setHours(0, 0, 0, 0) : Date.now() - Number(v) * 864e5); } });
   const personFilter = (label, k) => ({ label, options: "auto", get: (r) => r[k] });
-  window.UI = { timeFilter, personFilter, enhancePasswords, esc, fmt, fmtDate, fmtDateTime, isoDate, parseIso, icon, badge, alertBox, empty, skeleton, toast, confirmDialog, dataTable, withLoading, setErr, LABELS };
+  window.UI = { timeFilter, personFilter, enhancePasswords, esc, fmt, fmtDate, fmtDateTime, isoDate, parseIso, icon, badge, ticketBadge, alertBox, empty, skeleton, toast, confirmDialog, dataTable, withLoading, setErr, LABELS };
 })();
